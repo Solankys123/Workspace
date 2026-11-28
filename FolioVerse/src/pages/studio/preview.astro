@@ -2,18 +2,25 @@
 import Base from "../../layouts/Base.astro";
 import { Icon } from "../../components/portfolio/Icons";
 import PortfolioExperience from "../../components/portfolio/immersive/PortfolioExperience.astro";
+import { views } from "../../components/portfolio/immersive/presentation";
 import { getOwnerPreview } from "../../server/read";
 import { ownerPreviewSnapshot } from "../../shared/schema";
 import "../../components/studio/studio.css";
 
 Astro.response.headers.set("Cache-Control", "private, no-store");
 const draft = await getOwnerPreview(Astro.request);
+const comparedView = views.find(({ key }) => key === Astro.url.searchParams.get("view"));
 const title = draft ? "Saved preview — FolioVerse" : "Preview unavailable — FolioVerse";
 if (!draft) Astro.response.status = 404;
 ---
 <Base {title} privatePage noIndex>
   {draft ? <>
-    <header class="fv-preview-route"><a class="fv-header-link" href="/studio"><Icon name="left" /> Back to Studio</a><p>Saved draft preview</p></header>
+    <header class="fv-preview-route">
+      <a class="fv-header-link" href="/studio"><Icon name="left" /> Back to Studio</a>
+      {comparedView
+        ? <><p>{comparedView.label} · Preview only</p><a class="fv-header-link" href="/studio/preview">View saved theme <Icon name="arrow" /></a></>
+        : <p>Saved draft preview</p>}
+    </header>
     <PortfolioExperience content={ownerPreviewSnapshot(draft.content)} basePath="/studio/preview" preview />
   </> : (
     <main id="main-content" class="fv-studio-message"><h1>Preview unavailable.</h1><p>Open your Studio to view your saved draft.</p><a href="/studio" class="fv-button">Open Studio</a></main>

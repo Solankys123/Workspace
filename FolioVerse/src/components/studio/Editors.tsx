@@ -22,6 +22,7 @@ export type EditorSection = typeof editorSections[number][0];
 
 type Image = NonNullable<PortfolioContent["identity"]["avatar"]>;
 type SetField = <K extends keyof PortfolioContent>(key: K, value: PortfolioContent[K] | ((previous: PortfolioContent[K]) => PortfolioContent[K])) => void;
+type SetTheme = (theme: PresentationSettings["theme"]) => void;
 
 export interface AssetControls {
   assets: OwnerAsset[];
@@ -258,14 +259,14 @@ function Social({ draft, setField }: { draft: PortfolioContent; setField: SetFie
   </>;
 }
 
-function Layout({ draft, setField }: { draft: PortfolioContent; setField: SetField }) {
+function Layout({ draft, setField, setTheme }: { draft: PortfolioContent; setField: SetField; setTheme: SetTheme }) {
   const { sections } = draft;
   const settings = draft.presentation ?? defaultPresentation;
   const update = <K extends keyof PresentationSettings>(key: K, value: PresentationSettings[K]) =>
     setField("presentation", (previous) => ({ ...(previous ?? defaultPresentation), [key]: value }));
   return <>
     <div className="fv-editor-inputs fv-presentation-settings">
-      <label className="fv-field"><span id="fv-theme-label">Portfolio theme</span><select aria-labelledby="fv-theme-label" value={settings.theme} onChange={(event) => update("theme", event.target.value as PresentationSettings["theme"])}>
+      <label className="fv-field"><span id="fv-theme-label">Portfolio theme</span><select aria-labelledby="fv-theme-label" value={settings.theme} onChange={(event) => setTheme(event.target.value as PresentationSettings["theme"])}>
         <option value="classic">Studio Edition (Classic)</option><option value="immersive">Immersive Edition</option>
       </select></label>
       <label className="fv-field"><span id="fv-palette-label">Immersive accent palette</span><select aria-labelledby="fv-palette-label" value={settings.palette} onChange={(event) => update("palette", event.target.value as PresentationSettings["palette"])}>
@@ -278,7 +279,7 @@ function Layout({ draft, setField }: { draft: PortfolioContent; setField: SetFie
         <option value="exhibition">Alternating exhibition</option><option value="gallery">Editorial gallery</option>
       </select></label>
     </div>
-    <p className="fv-hint">Visitors see the theme you publish and can switch to Recruiter View.</p>
+    <p className="fv-hint">Save the theme to your draft. Publish changes when you want visitors to see it.</p>
     <p className="fv-hint">Choose the order of sections and what’s included when you publish. A hidden section’s content stays in your draft.</p>
     <ul className="fv-layout-list">
       {sections.map((section, index) => (
@@ -294,7 +295,7 @@ function Layout({ draft, setField }: { draft: PortfolioContent; setField: SetFie
   </>;
 }
 
-export function ContentEditor({ section, draft, setField, media }: { section: Exclude<EditorSection, "assets" | "ownership" | "resume">; draft: PortfolioContent; setField: SetField; media: AssetControls; }) {
+export function ContentEditor({ section, draft, setField, setTheme, media }: { section: Exclude<EditorSection, "assets" | "ownership" | "resume">; draft: PortfolioContent; setField: SetField; setTheme: SetTheme; media: AssetControls; }) {
   switch (section) {
     case "identity": return <Identity draft={draft} setField={setField} media={media} />;
     case "projects": return <Projects draft={draft} setField={setField} media={media} />;
@@ -302,6 +303,6 @@ export function ContentEditor({ section, draft, setField, media }: { section: Ex
     case "about": return <About draft={draft} setField={setField} />;
     case "social": return <Social draft={draft} setField={setField} />;
     case "contact": return <Contact draft={draft} setField={setField} />;
-    case "layout": return <Layout draft={draft} setField={setField} />;
+    case "layout": return <Layout draft={draft} setField={setField} setTheme={setTheme} />;
   }
 }

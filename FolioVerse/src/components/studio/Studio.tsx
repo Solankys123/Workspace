@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../portfolio/Icons";
 import PortfolioPresentation from "../portfolio/immersive/PortfolioView";
 import { portfolioView, views, type PortfolioView } from "../portfolio/immersive/presentation";
-import { contentSchema, ownerPreviewSnapshot, type PortfolioContent } from "../../shared/schema";
+import { contentSchema, defaultPresentation, ownerPreviewSnapshot, type PortfolioContent, type PresentationSettings } from "../../shared/schema";
 import { api, ApiError, errorText, type OwnerAsset, type OwnerPortfolio, type OwnerSession } from "./api";
 import { ContentEditor, editorSections, type EditorSection } from "./Editors";
 import { compressImage } from "./media";
@@ -123,6 +123,11 @@ export default function Studio() {
       return { ...current, [key]: typeof value === "function" ? value(current[key]) : value };
     });
     setSaveError("");
+  }
+
+  function setTheme(theme: PresentationSettings["theme"]) {
+    setField("presentation", (previous) => ({ ...(previous ?? defaultPresentation), theme }));
+    setPreviewMode("");
   }
 
   const save = useCallback(async () => {
@@ -336,8 +341,13 @@ export default function Studio() {
   }
 
   const selectedSection = editorSections.find(([key]) => key === section)?.[1];
-  const saveStatus = working === "save" ? "Saving…" : saveError ? "Save failed" : dirty ? "Unsaved changes" : "Saved";
-  const canPublish = owner.visibility !== "public" || owner.draftRevision !== owner.publishedRevision;
+  const unpublishedChanges = owner.draftRevision !== owner.publishedRevision;
+  const savedStatus = owner.visibility === "public" && unpublishedChanges
+    ? "Draft saved. Publish changes to update your public portfolio."
+    : "Saved";
+  const saveStatus = working === "save" ? "Saving…" : saveError ? "Save failed" : dirty ? "Unsaved changes" : savedStatus;
+  const canPublish = owner.visibility !== "public" || unpublishedChanges;
+  const comparedTheme = previewMode === "classic" || previewMode === "immersive" ? previewMode : undefined;
 
   return (
     <div className="fv-studio">
@@ -386,16 +396,22 @@ export default function Studio() {
             {section === "ownership" ? <Ownership portfolio={owner} busy={Boolean(working)} onAction={(action, slug) => void ownership(action, slug)} />
               : section === "assets" ? <Assets assets={owner.assets} draft={draft} busy={Boolean(working)} onUpload={upload} onDelete={(id) => void deleteImage(id)} />
               : section === "resume" ? <ResumeEditor file={draft.resumePdf} busy={Boolean(working)} onUpload={uploadResume} onChange={(file) => setField("resumePdf", file)} />
-              : <ContentEditor section={section} draft={draft} setField={setField} media={{ assets: owner.assets, uploading: working === "upload", busy: Boolean(working), onUpload: upload }} />}
+              : <ContentEditor section={section} draft={draft} setField={setField} setTheme={setTheme} media={{ assets: owner.assets, uploading: working === "upload", busy: Boolean(working), onUpload: upload }} />}
           </section>
           <section className="fv-studio-preview" aria-labelledby="fv-preview-heading">
             <header><h2 id="fv-preview-heading" tabIndex={-1} ref={previewHeading}>Live preview</h2><a className="fv-header-link" href="/studio/preview" target="_blank" rel="noopener noreferrer">Open saved preview <Icon name="arrow" /></a></header>
-            <label className="fv-field fv-preview-presentation"><span id="fv-preview-presentation-label">Preview presentation</span>
-              <select aria-labelledby="fv-preview-presentation-label" value={previewMode} onChange={(event) => setPreviewMode(event.target.value as PortfolioView | "")}>
-                <option value="">Use portfolio settings</option>
-                {views.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
-              </select>
-            </label>
+            <div className="fv-preview-presentation">
+              <label className="fv-field"><span>Preview presentation</span>
+                <select aria-describedby="fv-preview-mode-hint" value={previewMode} onChange={(event) => setPreviewMode(event.target.value as PortfolioView | "")}>
+                  <option value="">Follow portfolio theme</option>
+                  {views.map(({ key, label }) => <option key={key} value={key}>{label} (preview only)</option>)}
+                </select>
+              </label>
+              <p id="fv-preview-mode-hint" className="fv-hint">Compare views here or edit your portfolio theme under Layout.</p>
+              {comparedTheme && comparedTheme !== portfolioView(draft) && (
+                <button type="button" className="fv-button" onClick={() => setTheme(comparedTheme)}>Use this as my portfolio theme</button>
+              )}
+            </div>
             <div className="fv-preview-view" ref={previewElement}>
               <PortfolioPresentation content={ownerPreviewSnapshot(draft)} basePath={`/u/${owner.slug}`} view={draftView} preview detailLinks={false} />
             </div>

@@ -151,3 +151,54 @@ test('existing drafts opt in from Studio without replacing media or exposing pri
     expect(html).not.toContain('private@example.test');
   }
 });
+
+test('a theme change replaces a temporary preview and stays saved through reload and publication', async ({ page, request, app }) => {
+  const slug = 'saved-portfolio-theme';
+  const publicPath = '/u/' + slug;
+  await create(page.request, app.origin, slug);
+  const { csrfToken } = await session(page.request);
+  expect((await publish(page.request, app.origin, csrfToken, await state(page.request))).status()).toBe(200);
+  expect(await (await request.get(publicPath)).text()).toContain('class="pf-site"');
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/studio');
+  await page.getByRole('button', { name: 'Layout', exact: true }).click();
+  const theme = page.getByRole('combobox', { name: 'Portfolio theme', exact: true });
+  const preview = page.getByRole('combobox', { name: 'Preview presentation', exact: true });
+  await preview.selectOption('classic');
+  await theme.selectOption('immersive');
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect.poll(async () => (await state(page.request)).content.presentation?.theme).toBe('immersive');
+  await expect(page.locator('.fv-preview-view .im-shell')).toBeVisible();
+  await expect(preview).toHaveValue('');
+  await expect(page.getByText('Draft saved. Publish changes to update your public portfolio.')).toBeVisible();
+  expect(await (await request.get(publicPath)).text()).toContain('class="pf-site"');
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Layout', exact: true }).click();
+  await expect(theme).toHaveValue('immersive');
+  await expect(page.locator('.fv-preview-view .im-shell')).toBeVisible();
+  await page.getByRole('button', { name: 'Publish changes' }).click();
+  await expect(page.getByText('Your portfolio is published.')).toBeVisible();
+  expect(await (await request.get(publicPath)).text()).toContain('class="im-shell"');
+
+  await page.goto('/studio/preview?view=classic');
+  await expect(page.locator('.pf-site')).toBeVisible();
+  await expect(page.getByText(/Preview only/)).toBeVisible();
+  await page.getByRole('link', { name: 'View saved theme', exact: true }).click();
+  await expect(page).toHaveURL(/\/studio\/preview$/);
+  await expect(page.locator('.im-shell')).toBeVisible();
+
+  await page.goto('/studio');
+  await page.getByRole('button', { name: 'Layout', exact: true }).click();
+  await preview.selectOption('classic');
+  expect((await state(page.request)).content.presentation?.theme).toBe('immersive');
+  await page.getByRole('button', { name: 'Use this as my portfolio theme', exact: true }).click();
+  await expect(theme).toHaveValue('classic');
+  await expect(preview).toHaveValue('');
+  await expect.poll(async () => (await state(page.request)).content.presentation?.theme).toBe('classic');
+  await expect(page.locator('.fv-preview-view .pf-site')).toBeVisible();
+  await page.getByRole('button', { name: 'Publish changes' }).click();
+  await expect(page.getByText('Your portfolio is published.')).toBeVisible();
+  expect(await (await request.get(publicPath)).text()).toContain('class="pf-site"');
+});

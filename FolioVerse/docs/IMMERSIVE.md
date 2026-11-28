@@ -4,7 +4,7 @@ Immersive adds a procedural WebGL opening, project exhibition, conceptual workfl
 
 ## Existing portfolios
 
-Public visitors can switch between **Portfolio**, which uses the owner’s published theme, and **Recruiter View**. Profiles without a published theme use Classic. To change the main theme, sign in to Studio → Layout → Portfolio theme. Choose **Classic** or **Immersive Edition**, then set any palette, animation, or project layout preferences. Use **Preview presentation** to compare views privately. Save the draft and publish to update the public portfolio.
+Public visitors can switch between **Portfolio**, which uses the owner’s published theme, and **Recruiter View**. Profiles without a published theme use Classic. To change the main theme, sign in to Studio → Layout → Portfolio theme. Choose **Classic** or **Immersive Edition**, then set any palette, animation, or project layout preferences. **Preview presentation** compares views privately. Choose **Use this as my portfolio theme** to apply a theme from the preview. Save the draft and publish to update the public portfolio.
 
 Set workflow stages in Studio → Projects. A workflow is shown only when stages are configured. Matchable skills use case-insensitive exact names from project technology lists, with no inferred associations. Add credentials in Studio → About. Previously imported capability groups named Certifications or Credentials are also recognized by Immersive, Recruiter, and the printable résumé. Keep contact disclosure under Studio → Contact.
 
@@ -42,7 +42,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Local D1 migration failed.' }
 npm.cmd run dev
 ```
 
-In the same browser where you already use Studio, open `http://127.0.0.1:4321/studio/preview?view=immersive`. Restore with your existing recovery key at `/recover` if the browser session has expired. This URL lets you review the Immersive view before changing the saved theme.
+In the same browser where you already use Studio, open `http://127.0.0.1:4321/studio/preview` to see your saved theme. Use the presentation switcher to compare other views and **View saved theme** to return. Restore with your existing recovery key at `/recover` if the browser session has expired.
 
 ## Motion and fallback
 
