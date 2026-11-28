@@ -5,6 +5,7 @@ import { Icon } from './Icons';
 import { Workflow } from './immersive/Workflow';
 import { projectHref, viewHref, type PortfolioView } from './immersive/presentation';
 import '../../styles/immersive.css';
+import '../../styles/case-study.css';
 
 type Project = PortfolioContent['projects'][number];
 
@@ -24,29 +25,28 @@ export function CaseStudy({ project, next, basePath, demo = false, immersive = f
       <header className="wrap pf-case-bar"><a className="fv-text-link" href={view === 'classic' ? basePath : viewHref(basePath, view, demo)}><Icon name="left" /> Back to portfolio</a></header>
       <main className="wrap pf-case-main" id="main-content">
         <header className="pf-case-heading">
-          <p className="fv-eyebrow">Project case study</p>
+          <p className="fv-eyebrow">Project / Case study {project.featured ? " / Featured" : ""}</p>
           <h1>{project.title}</h1>
           {project.summary && <p className="pf-case-summary">{project.summary}</p>}
-          {(project.role || project.dates || project.technologies.length > 0) &&
+          {(project.role || project.dates) &&
             <dl className="pf-case-data">
               {project.role && <div><dt>Role</dt><dd>{project.role}</dd></div>}
               {project.dates && <div><dt>When</dt><dd>{project.dates}</dd></div>}
-              {project.technologies.length > 0 && <div><dt>Technologies</dt><dd>{project.technologies.join(' · ')}</dd></div>}
+              
             </dl>}
           <ProjectLinks project={project} className="pf-case-links" />
+          {project.technologies.length > 0 && <ul className="pf-case-tech" aria-label="Technology stack">{project.technologies.map(tech => <li key={tech}>{tech}</li>)}</ul>}
         </header>
         {hero ? <figure className="pf-case-hero-image">
-          <ProjectImage media={hero} eager />
+          <a className="pf-case-media-link" href={hero.assetId.startsWith("/demo/") ? hero.assetId : `/media/${encodeURIComponent(hero.assetId)}`} target="_blank" rel="noopener noreferrer" aria-label="Open full-size project cover"><ProjectImage media={hero} eager /></a>
           {hero.alt && <figcaption>{hero.alt}</figcaption>}
         </figure> :
           <div className="pf-case-type" aria-hidden="true"><Icon name="star" /></div>}
-        {details.length > 0 && <div className="pf-case-narrative">
-          {details.map(([title, body]) => <section key={title}><h2>{title}</h2><p>{body}</p></section>)}
-        </div>}
+        {details.length > 0 && <div className="pf-case-story"><nav className="pf-case-index" aria-label="Case study contents"><p className="fv-eyebrow">In this case study</p>{details.map(([title], i) => <a key={title} href={`#chapter-${i+1}`}><span>{String(i+1).padStart(2,"0")}</span>{title}</a>)}</nav><div className="pf-case-narrative">{details.map(([title, body], i) => <section id={`chapter-${i+1}`} key={title}><span className="pf-case-chapter-number">{String(i+1).padStart(2,"0")} /</span><h2>{title}</h2><p>{body}</p></section>)}</div></div>}
         <Workflow steps={project.workflow} />
         {gallery.length > 0 && <section className="pf-case-gallery">
-          <h2>Project details</h2>
-          <div className="pf-case-gallery-grid">{gallery.map((media, i) => <figure key={i}><ProjectImage media={media} />{media.alt && <figcaption>{media.alt}</figcaption>}</figure>)}</div>
+          <h2>Project gallery</h2>
+          <div className="pf-case-gallery-grid">{gallery.map((media, i) => <figure key={i}><a className="pf-case-media-link" href={media.assetId.startsWith("/demo/") ? media.assetId : `/media/${encodeURIComponent(media.assetId)}`} target="_blank" rel="noopener noreferrer" aria-label={`Open full-size gallery image ${i+1}`}><ProjectImage media={media} /></a>{media.alt && <figcaption>{media.alt}</figcaption>}</figure>)}</div>
         </section>}
         {next && <a className="pf-case-next" href={projectHref(basePath, next.slug, view, demo)}>
           <span><span className="fv-eyebrow">Next project</span><strong>{next.title}</strong></span><Icon name="arrow" />
