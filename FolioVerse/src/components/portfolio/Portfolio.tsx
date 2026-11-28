@@ -157,10 +157,15 @@ export default function Portfolio({
   const sections = content.sections.filter((section) => section.visible && hasContent[section.key]);
   const visible = (key: Section) => sections.some((section) => section.key === key);
   const anchor = (key: string) => preview ? 'preview-' + key : key;
-  const featured = projects.filter((project) => project.featured).slice(0, 3);
-  if (!featured.length && projects[0]) featured.push(projects[0]);
-  const archive = projects.filter((project) => !featured.includes(project));
-  const heroProject = visible('work') ? featured.find((project) => project.images.length > 0) : undefined;
+  // Preserve Studio order, grouping only adjacent cards of the same visual style.
+  const projectGroups: { cards: boolean; projects: Project[] }[] = [];
+  projects.forEach((project, index) => {
+    const cards = index === 0 || project.featured;
+    const last = projectGroups[projectGroups.length - 1];
+    if (last?.cards === cards) last.projects.push(project);
+    else projectGroups.push({ cards, projects: [project] });
+  });
+  const heroProject = visible('work') ? projects.find((project) => project.images.length > 0) : undefined;
   const portrait = identity.avatar;
   const heroMedia = portrait || heroProject?.images[0];
   const topSection = visible('work') ? 'work' : sections[0]?.key;
@@ -229,13 +234,14 @@ export default function Portfolio({
             <section key={key} className="pf-work pf-dark" id={anchor(key)} data-chapter={preview ? undefined : ''}>
               <div className="pf-wrap pf-section-wrap">
                 <h2 className="pf-section-title">Selected work</h2>
-                <div className="pf-work-grid" data-entrance="">
-                  {featured.map((project, position) => <WorkCard key={project.id} project={project} basePath={basePath} detailLinks={detailLinks} featured={position === 0} />)}
-                </div>
-                {archive.length > 0 && <div className="pf-archive">
-                  <h3>Project archive</h3>
-                  <ul>{archive.map((project) => <ArchiveProject key={project.id} project={project} basePath={basePath} detailLinks={detailLinks} />)}</ul>
-                </div>}
+                {projectGroups.map((group) => group.cards
+                  ? <div key={group.projects[0].id} className="pf-work-grid" data-entrance="">
+                    {group.projects.map((project) => <WorkCard key={project.id} project={project} basePath={basePath} detailLinks={detailLinks} featured={project === projects[0]} />)}
+                  </div>
+                  : <div key={group.projects[0].id} className="pf-archive">
+                    <h3>Project archive</h3>
+                    <ul>{group.projects.map((project) => <ArchiveProject key={project.id} project={project} basePath={basePath} detailLinks={detailLinks} />)}</ul>
+                  </div>)}
               </div>
             </section>
           );
