@@ -748,6 +748,8 @@
   width: 100%;
 }
 
+.fv-logo-editor > img { width: 3.25rem; aspect-ratio: 1; padding: .35rem; background: #f8faf6; border: 1px solid var(--studio-line); border-radius: .6rem; }
+
 .fv-upload {
   position: relative;
 }

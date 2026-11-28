@@ -1,9 +1,10 @@
 import { defaultPresentation, type PortfolioContent } from '../../../shared/schema';
+import { mediaUrl } from '../../../shared/media';
 import { Icon } from '../Icons';
 import { portfolioNavigation, ResumeSection } from '../ResumeSection';
 import { ExternalLink, ProjectLinks, publicSocialLinks, SocialLinks } from '../Links';
 import { ExperienceHeading } from '../ExperienceHeading';
-import Portfolio, { ProjectImage, mediaUrl } from '../Portfolio';
+import Portfolio, { ProjectImage } from '../Portfolio';
 import { chapterNames, credentialContent, projectHref, viewHref, views, type PortfolioView as View } from './presentation';
 import { Workflow } from './Workflow';
 import '../../../styles/recruiter.css';

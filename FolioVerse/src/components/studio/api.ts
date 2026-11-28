@@ -1,4 +1,5 @@
 import type { PortfolioContent } from "../../shared/schema";
+import type { AssetKind } from "../../shared/media";
 
 export interface OwnerSession {
   slug: string;
@@ -7,6 +8,7 @@ export interface OwnerSession {
 
 export interface OwnerAsset {
   id: string;
+  kind: AssetKind;
   width: number;
   height: number;
   bytes: number;

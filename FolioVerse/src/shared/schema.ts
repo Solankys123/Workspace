@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AssetKind } from './media';
 
 const words = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const reserved = new Set([
@@ -88,6 +89,7 @@ export const contentSchema = z.strictObject({
   experiences: z.array(z.strictObject({
     id: key, organisation: required(110), role: required(100), dates: text(80),
     contributions: z.array(required(500)).max(6),
+    logoAssetId: assetId.optional(),
   })).max(12),
   capabilities: z.array(z.strictObject({
     id: key, label: required(80), skills: z.array(required(60)).max(12),
@@ -166,8 +168,16 @@ export function ownerPreviewSnapshot(content: PortfolioContent): PortfolioConten
   return { ...publicSnapshot(content), resumePdf: content.resumePdf };
 }
 
+export function assetReferences(content: PortfolioContent): { id: string; kind: AssetKind }[] {
+  const images = new Set(content.projects.flatMap((project) => project.images.map(({ assetId }) => assetId)));
+  if (content.identity.avatar) images.add(content.identity.avatar.assetId);
+  const logos = new Set(content.experiences.flatMap(({ logoAssetId }) => logoAssetId ? [logoAssetId] : []));
+  return [
+    ...Array.from(images, (id) => ({ id, kind: 'image' as const })),
+    ...Array.from(logos, (id) => ({ id, kind: 'logo' as const })),
+  ];
+}
+
 export function assetIds(content: PortfolioContent): string[] {
-  const images = content.projects.flatMap((item) => item.images);
-  if (content.identity.avatar) images.push(content.identity.avatar);
-  return [...new Set(images.map(({ assetId }) => assetId))];
+  return [...new Set(assetReferences(content).map(({ id }) => id))];
 }

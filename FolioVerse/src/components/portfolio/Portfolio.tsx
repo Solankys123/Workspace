@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { PortfolioContent } from '../../shared/schema';
+import { mediaUrl } from '../../shared/media';
 import { Icon } from './Icons';
 import { ExternalLink, ProjectLinks, publicSocialLinks, safeExternal, SocialLinks } from './Links';
 import { ExperienceHeading } from './ExperienceHeading';
@@ -12,11 +13,6 @@ type Media = Project['images'][number];
 type Section = PortfolioContent['sections'][number]['key'];
 
 const label: Record<Section, string> = { work: 'Work', experience: 'Experience', about: 'About', contact: 'Contact' };
-
-export function mediaUrl(assetId: string) {
-  if (assetId.startsWith('/demo/')) return assetId;
-  return '/media/' + encodeURIComponent(assetId);
-}
 
 export function ProjectImage({ media, eager = false, compact = false }: { media: Media; eager?: boolean; compact?: boolean }) {
   const signal = media.assetId === '/demo/signal.webp';

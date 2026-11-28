@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type ReactNode } from "react";
 import { Icon } from "../portfolio/Icons";
 import type { PortfolioContent } from "../../shared/schema";
 import { defaultPresentation, normalizeSlug, type PresentationSettings } from "../../shared/schema";
+import { mediaLimits, type AssetKind } from "../../shared/media";
 import type { OwnerAsset } from "./api";
 import { Check, EditorCard, Field, ListField, moveAt, newProject, removeAt, replaceAt, sectionNames } from "./EditorFields";
 
@@ -28,7 +29,7 @@ export interface AssetControls {
   assets: OwnerAsset[];
   uploading: boolean;
   busy: boolean;
-  onUpload: (file: File) => Promise<OwnerAsset | undefined>;
+  onUpload: (file: File, kind?: AssetKind) => Promise<OwnerAsset | undefined>;
 }
 
 function Add({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
@@ -42,6 +43,55 @@ export function AssetPreview({ asset, alt }: { asset: OwnerAsset; alt: string })
     : <img src={`/media/${asset.id}`} alt={alt} width={asset.width} height={asset.height} onError={() => setFailed(true)} />;
 }
 
+function AssetPicker({
+  label,
+  assetId,
+  setAssetId,
+  media,
+  kind,
+  alt = "",
+  children,
+}: {
+  label: string;
+  assetId?: string;
+  setAssetId: (value: string | undefined) => void;
+  media: AssetControls;
+  kind: AssetKind;
+  alt?: string;
+  children?: ReactNode;
+}) {
+  const assets = media.assets.filter((asset) => asset.kind === kind);
+  const selectedAsset = assets.find((asset) => asset.id === assetId);
+  const logo = kind === "logo";
+  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const asset = await media.onUpload(file, kind);
+    if (asset) setAssetId(asset.id);
+  };
+
+  return (
+    <div className={logo ? "fv-image-editor fv-logo-editor" : "fv-image-editor"}>
+      {selectedAsset && (
+        <AssetPreview key={selectedAsset.id} asset={selectedAsset} alt={alt} />
+      )}
+      <label className="fv-field">
+        <span>{label}</span>
+        <select value={assetId ?? ""} onChange={(event) => setAssetId(event.target.value || undefined)} disabled={logo && media.busy}>
+          <option value="">{logo ? "No logo" : "No image"}</option>
+          {assets.map((asset, index) => <option key={asset.id} value={asset.id}>{logo ? "Logo" : "Image"} {index + 1} ({asset.width} × {asset.height})</option>)}
+        </select>
+      </label>
+      <label className="fv-upload fv-button">
+        <span>{media.uploading ? "Processing image…" : logo ? "Upload company logo" : "Upload an image"}</span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={media.busy || assets.length >= mediaLimits[kind].count} />
+      </label>
+      {children}
+    </div>
+  );
+}
+
 function ImageEditor({
   label,
   selection,
@@ -53,31 +103,9 @@ function ImageEditor({
   setSelection: (value: Image | undefined) => void;
   media: AssetControls;
 }) {
-  const selectedAsset = media.assets.find((asset) => asset.id === selection?.assetId);
-  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    const asset = await media.onUpload(file);
-    if (asset) setSelection({ assetId: asset.id, alt: selection?.alt || "" });
-  };
-
   return (
-    <div className="fv-image-editor">
-      {selectedAsset && (
-        <AssetPreview key={selectedAsset.id} asset={selectedAsset} alt={selection?.alt || ""} />
-      )}
-      <label className="fv-field">
-        <span>{label}</span>
-        <select value={selection?.assetId ?? ""} onChange={(event) => setSelection(event.target.value ? { assetId: event.target.value, alt: selection?.alt || "" } : undefined)}>
-          <option value="">No image</option>
-          {media.assets.map((asset, index) => <option key={asset.id} value={asset.id}>Image {index + 1} ({asset.width} × {asset.height})</option>)}
-        </select>
-      </label>
-      <label className="fv-upload fv-button">
-        <span>{media.uploading ? "Processing image…" : "Upload an image"}</span>
-        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={media.busy || media.assets.length >= 8} />
-      </label>
+    <AssetPicker label={label} kind="image" media={media} assetId={selection?.assetId} alt={selection?.alt}
+      setAssetId={(assetId) => setSelection(assetId ? { assetId, alt: selection?.alt ?? "" } : undefined)}>
       {selection && (
         <Field
           label="Image description"
@@ -87,7 +115,7 @@ function ImageEditor({
           hint="Describe what someone would miss if they couldn’t see this image."
         />
       )}
-    </div>
+    </AssetPicker>
   );
 }
 
@@ -177,18 +205,21 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
   </>;
 }
 
-function Experience({ draft, setField }: { draft: PortfolioContent; setField: SetField }) {
+function Experience({ draft, setField, media }: { draft: PortfolioContent; setField: SetField; media: AssetControls }) {
   const { experiences } = draft;
   return <>
     {experiences.map((experience, index) => {
-      const update = (key: keyof typeof experience, value: string | string[]) => setField("experiences", replaceAt(experiences, index, { ...experience, [key]: value }));
-      return <EditorCard key={experience.id} title={experience.organisation || experience.role || `Experience ${index + 1}`} onRemove={() => setField("experiences", removeAt(experiences, index))}>
+      const update = (changes: Partial<typeof experience>) => setField("experiences", (current) =>
+        current.map((item) => item.id === experience.id ? { ...item, ...changes } : item));
+      return <EditorCard key={experience.id} title={experience.organisation || experience.role || `Experience ${index + 1}`} onRemove={() => setField("experiences", (current) => current.filter(({ id }) => id !== experience.id))}>
         <div className="fv-editor-inputs">
-          <Field label="Organisation" value={experience.organisation} onChange={(value) => update("organisation", value)} maxLength={110} />
-          <Field label="Role" value={experience.role} onChange={(value) => update("role", value)} maxLength={100} />
-          <Field label="Dates" value={experience.dates} onChange={(value) => update("dates", value)} maxLength={80} />
-          <ListField label="Contributions" value={experience.contributions} onChange={(value) => update("contributions", value)} maxLength={1800} hint="One contribution per line." />
+          <Field label="Organisation" value={experience.organisation} onChange={(organisation) => update({ organisation })} maxLength={110} />
+          <Field label="Role" value={experience.role} onChange={(role) => update({ role })} maxLength={100} />
+          <Field label="Dates" value={experience.dates} onChange={(dates) => update({ dates })} maxLength={80} />
+          <ListField label="Contributions" value={experience.contributions} onChange={(contributions) => update({ contributions })} maxLength={1800} hint="One contribution per line." />
         </div>
+        <AssetPicker label="Company logo" kind="logo" media={media} assetId={experience.logoAssetId}
+          setAssetId={(logoAssetId) => update({ logoAssetId })} />
       </EditorCard>;
     })}
     <Add onClick={() => setField("experiences", [...experiences, { id: crypto.randomUUID(), organisation: "", role: "", dates: "", contributions: [] }])} disabled={experiences.length >= 12}>Add experience</Add>
@@ -299,7 +330,7 @@ export function ContentEditor({ section, draft, setField, setTheme, media }: { s
   switch (section) {
     case "identity": return <Identity draft={draft} setField={setField} media={media} />;
     case "projects": return <Projects draft={draft} setField={setField} media={media} />;
-    case "experience": return <Experience draft={draft} setField={setField} />;
+    case "experience": return <Experience draft={draft} setField={setField} media={media} />;
     case "about": return <About draft={draft} setField={setField} />;
     case "social": return <Social draft={draft} setField={setField} />;
     case "contact": return <Contact draft={draft} setField={setField} />;

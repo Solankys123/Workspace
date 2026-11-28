@@ -10,6 +10,7 @@ import RecoveryKey from "./RecoveryKey";
 import { Assets, Ownership, type OwnershipAction } from "./StudioSettings";
 import ResumeEditor from "./ResumeEditor";
 import { maximumResumeBytes } from "../../shared/resume";
+import type { AssetKind } from "../../shared/media";
 
 type DraftResult = Pick<OwnerPortfolio, "draftRevision" | "stateVersion">;
 type VisibilityResult = Pick<OwnerPortfolio, "stateVersion" | "publishedRevision" | "visibility">;
@@ -187,13 +188,15 @@ export default function Studio() {
     }
   }
 
-  async function upload(file: File) {
+  async function upload(file: File, kind: AssetKind = "image") {
     if (!session || !start("upload")) return undefined;
     try {
-      const body = await compressImage(file);
-      const asset = await api<OwnerAsset>("owner/assets", { method: "POST", csrf: session.csrfToken, body });
+      const body = await compressImage(file, kind);
+      const asset = await api<OwnerAsset>(kind === "logo" ? "owner/assets?kind=logo" : "owner/assets", {
+        method: "POST", csrf: session.csrfToken, body,
+      });
       setOwner((current) => current && { ...current, assets: [...current.assets, asset] });
-      setFeedback("Image uploaded.");
+      setFeedback(kind === "logo" ? "Company logo uploaded." : "Image uploaded.");
       return asset;
     } catch (failure) {
       setActionError(errorText(failure));

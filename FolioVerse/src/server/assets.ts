@@ -2,11 +2,12 @@ import { db } from "./db";
 import { ApiError, privateHeaders, readBody, unavailable } from "./http";
 import { getSession, hasSession, type OwnerSession } from "./owner";
 import { readOwnerRecord } from "./read";
-import { maximumImageBytes, maximumImages, maximumProfileImageBytes } from "./portfolios";
+import { mediaLimits, type AssetKind } from "../shared/media";
 import { inspectWebp } from "./webp";
 
 interface AssetMetadata {
   id: string;
+  kind: AssetKind;
   width: number;
   height: number;
   bytes: number;
@@ -18,27 +19,29 @@ interface AssetRow extends AssetMetadata {
 }
 
 interface AssetStore {
-  add(owner: OwnerSession, bytes: Uint8Array<ArrayBuffer>, size: Pick<AssetMetadata, "width" | "height">): Promise<AssetMetadata>;
+  add(owner: OwnerSession, kind: AssetKind, bytes: Uint8Array<ArrayBuffer>, size: Pick<AssetMetadata, "width" | "height">): Promise<AssetMetadata>;
   remove(owner: OwnerSession, id: string): Promise<void>;
   read(id: string, owner: OwnerSession | null): Promise<AssetRow | null>;
 }
 
 const assetStore: AssetStore = {
-  async add(owner, bytes, { width, height }) {
+  async add(owner, kind, bytes, { width, height }) {
     const id = crypto.randomUUID();
+    const limit = mediaLimits[kind];
     const result = await db.prepare(`
-      INSERT INTO assets(id, portfolio_id, mime, byte_count, width, height, body)
-      SELECT ?, p.id, 'image/webp', ?, ?, ?, ? FROM portfolios AS p
+      INSERT INTO assets(id, portfolio_id, kind, mime, byte_count, width, height, body)
+      SELECT ?, p.id, ?, 'image/webp', ?, ?, ?, ? FROM portfolios AS p
       WHERE p.id = ? AND ${hasSession("p.id")}
-        AND (SELECT count(*) FROM assets WHERE portfolio_id = p.id) < ?
-        AND (SELECT COALESCE(sum(byte_count), 0) FROM assets WHERE portfolio_id = p.id) + ? <= ?
-    `).bind(id, bytes.byteLength, width, height, bytes.buffer, owner.portfolioId, owner.digest, Date.now(),
-      maximumImages, bytes.byteLength, maximumProfileImageBytes).run();
+        AND (SELECT count(*) FROM assets WHERE portfolio_id = p.id AND kind = ?) < ?
+        AND (SELECT COALESCE(sum(byte_count), 0) FROM assets WHERE portfolio_id = p.id AND kind = ?) + ? <= ?
+    `).bind(id, kind, bytes.byteLength, width, height, bytes.buffer, owner.portfolioId, owner.digest, Date.now(),
+      kind, limit.count, kind, bytes.byteLength, limit.totalBytes).run();
     if (!result.meta.changes) {
       if (!(await readOwnerRecord(owner))) throw new ApiError(401, "Restore ownership to continue.");
-      throw new ApiError(409, "This portfolio is out of image storage. Remove an unused upload and try again.");
+      const type = kind === "logo" ? "company logo" : "image";
+      throw new ApiError(409, `This portfolio is out of ${type} storage. Remove an unused upload and try again.`);
     }
-    return { id, width, height, bytes: bytes.byteLength };
+    return { id, kind, width, height, bytes: bytes.byteLength };
   },
 
   async remove(owner, id) {
@@ -60,7 +63,7 @@ const assetStore: AssetStore = {
 
   read(id, owner) {
     return db.prepare(`
-      SELECT a.id, a.width, a.height, a.byte_count AS bytes, a.mime, a.body FROM assets AS a
+      SELECT a.id, a.kind, a.width, a.height, a.byte_count AS bytes, a.mime, a.body FROM assets AS a
       JOIN portfolios AS p ON p.id = a.portfolio_id
       WHERE a.id = ? AND (
         (p.id = ? AND ${hasSession("p.id")})
@@ -73,8 +76,15 @@ const assetStore: AssetStore = {
 const idPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 export async function addImage(request: Request, owner: OwnerSession) {
-  const bytes = await readBody(request, "image/webp", maximumImageBytes);
-  return assetStore.add(owner, bytes, inspectWebp(bytes));
+  const kind = new URL(request.url).searchParams.get("kind") ?? "image";
+  if (kind !== "image" && kind !== "logo") throw new ApiError(422, "Choose a portfolio image or a company logo.");
+  const limit = mediaLimits[kind];
+  const bytes = await readBody(request, "image/webp", limit.bytes);
+  const size = inspectWebp(bytes);
+  if (Math.max(size.width, size.height) > limit.longestEdge) {
+    throw new ApiError(422, `Choose a company logo up to ${limit.longestEdge} pixels per side.`);
+  }
+  return assetStore.add(owner, kind, bytes, size);
 }
 
 export function removeImage(owner: OwnerSession, id: string) {

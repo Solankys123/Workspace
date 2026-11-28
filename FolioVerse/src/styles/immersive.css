@@ -20,6 +20,7 @@
   --im-glow: #5245d2;
   --portfolio-meta: var(--im-accent);
   --portfolio-date-bg: #181e35;
+  --portfolio-logo-line: #697495;
   --im-gutter: clamp(1.25rem, 4.25vw, 5rem);
   --im-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   background: var(--im-base);

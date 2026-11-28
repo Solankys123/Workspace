@@ -79,7 +79,19 @@
   align-items: start;
   gap: .45rem 1.15rem;
 }
-.pf-experience-heading > div { min-width: 0; flex: 1 1 17rem; }
+.pf-experience-identity { display: flex; align-items: start; gap: .75rem; min-width: 0; flex: 1 1 17rem; }
+.pf-experience-identity > div { min-width: 0; }
+.pf-experience-logo {
+  flex: none;
+  width: clamp(2.5rem, 4.4cqi, 3rem);
+  height: auto;
+  aspect-ratio: 1;
+  padding: .3rem;
+  border: 1px solid var(--portfolio-logo-line, #dce3d8);
+  border-radius: .65rem;
+  background: #f8faf6;
+  object-fit: contain;
+}
 .pf-experience-heading .pf-experience-organisation {
   margin: .35rem 0 0;
   color: var(--portfolio-meta, #43543a);

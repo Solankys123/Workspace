@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from "react";
 import { assetIds, type PortfolioContent } from "../../shared/schema";
+import { mediaLimits } from "../../shared/media";
 import type { OwnerAsset, OwnerPortfolio } from "./api";
 import { Field } from "./EditorFields";
 import { AssetPreview } from "./Editors";
@@ -18,6 +19,8 @@ export function Assets({
   onDelete: (id: string) => void;
 }) {
   const used = new Set(assetIds(draft));
+  const images = assets.filter(({ kind }) => kind === "image");
+  const logos = assets.filter(({ kind }) => kind === "logo");
   const upload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -27,19 +30,22 @@ export function Assets({
   return (
     <>
       <p>Upload JPEG, PNG, or WebP images. Studio resizes them for the web before uploading.</p>
-      <p className="fv-hint">{assets.length} of 8 images stored. The eighth slot is reserved for image replacement. Images used in a saved draft or published version stay available until that version is updated.</p>
+      <p className="fv-hint">{images.length} of {mediaLimits.image.count} images and {logos.length} of {mediaLimits.logo.count} company logos stored. Each limit includes one slot for replacement. Media used in a saved draft or published version stays available until that version is updated.</p>
       <label className="fv-upload fv-button">
         <span>Upload an image</span>
-        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={busy || assets.length >= 8} />
+        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={busy || images.length >= mediaLimits.image.count} />
       </label>
       {!!assets.length && <ul className="fv-asset-list">
-        {assets.map((asset, index) => (
-          <li key={asset.id}>
-            <AssetPreview asset={asset} alt="" />
-            <div><strong>Image {index + 1}</strong><span>{asset.width} × {asset.height} · {Math.ceil(asset.bytes / 1024)} KiB</span></div>
-            <button type="button" className="fv-button" disabled={busy || used.has(asset.id)} aria-label={`Delete image ${index + 1}`} onClick={() => onDelete(asset.id)}>Delete</button>
-          </li>
-        ))}
+        {[...images, ...logos].map((asset, index) => {
+          const label = asset.kind === "logo" ? `Logo ${index - images.length + 1}` : `Image ${index + 1}`;
+          return (
+            <li key={asset.id}>
+              <AssetPreview asset={asset} alt="" />
+              <div><strong>{label}</strong><span>{asset.width} × {asset.height} · {Math.ceil(asset.bytes / 1024)} KiB</span></div>
+              <button type="button" className="fv-button" disabled={busy || used.has(asset.id)} aria-label={`Delete ${label.toLowerCase()}`} onClick={() => onDelete(asset.id)}>Delete</button>
+            </li>
+          );
+        })}
       </ul>}
     </>
   );

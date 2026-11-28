@@ -1,4 +1,4 @@
-import { API, create, expectNoStore, makePrivate, newUpload, originHeaders, OWNER, project, publish, session, state, update, upload } from '../support/api';
+import { API, create, expectNoStore, greenWebp, makePrivate, newUpload, originHeaders, OWNER, project, publish, session, state, update, upload } from '../support/api';
 import { expect, test } from '../support/app';
 
 test('recovery, rotation and sign-out revoke sessions in separate contexts', async ({ app, request, playwright }) => {
@@ -129,6 +129,11 @@ test('parallel media uploads and draft/delete races preserve the asset quota and
   expect(attempts.map((response) => response.status()).sort()).toEqual([...Array(8).fill(201), 409]);
   const initial = await state(request);
   expect(initial.assets).toHaveLength(8);
+  const logo = await request.post(`${OWNER}/assets?kind=logo`, {
+    headers: { ...originHeaders(app.origin, csrfToken), 'Content-Type': 'image/webp' }, data: greenWebp,
+  });
+  expect(logo.status()).toBe(201);
+  expect(await logo.json()).toMatchObject({ kind: 'logo' });
   const id = initial.assets[0].id;
   const changed = structuredClone(initial.content);
   changed.projects = [project(id)];
