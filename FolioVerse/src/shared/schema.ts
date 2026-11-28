@@ -57,13 +57,14 @@ const project = z.strictObject({
 export const sectionKeys = ['work', 'experience', 'about', 'contact'] as const;
 
 const presentationSchema = z.strictObject({
-  theme: z.enum(['classic', 'immersive']),
+  theme: z.enum(['classic', 'immersive', 'executive', 'developer', 'creative', 'analyst', 'career']),
   defaultMode: z.enum(['theme', 'recruiter']),
   palette: z.enum(['ion', 'ultraviolet', 'tide']),
   motion: z.enum(['full', 'subtle', 'off']),
   projects: z.enum(['exhibition', 'gallery']),
 });
 export type PresentationSettings = z.infer<typeof presentationSchema>;
+export const themeSchema = presentationSchema.shape.theme;
 export const defaultPresentation: PresentationSettings = {
   theme: 'classic', defaultMode: 'theme', palette: 'ion', motion: 'full', projects: 'exhibition',
 };
