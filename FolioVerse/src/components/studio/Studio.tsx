@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useReducer } from "react";
 import { Icon } from "../portfolio/Icons";
 import PortfolioPresentation from "../portfolio/immersive/PortfolioView";
 import { portfolioView, views, type PortfolioView } from "../portfolio/immersive/presentation";
@@ -37,7 +37,20 @@ function issueText(issue: { path: PropertyKey[]; message: string }) {
 export default function Studio() {
   const [session, setSession] = useState<OwnerSession>();
   const [owner, setOwner] = useState<OwnerPortfolio>();
-  const [draft, setDraft] = useState<PortfolioContent>();
+  const [history, dispatchHistory] = useReducer((state:{past:PortfolioContent[];current?:PortfolioContent;future:PortfolioContent[]}, action:{type:"reset"|"edit";value:PortfolioContent|((v:PortfolioContent|undefined)=>PortfolioContent|undefined)}|{type:"undo"|"redo"})=>{
+    if(action.type==="undo"){const previous=state.past.at(-1);return previous&&state.current?{past:state.past.slice(0,-1),current:previous,future:[state.current,...state.future]}:state;}
+    if(action.type==="redo"){const next=state.future[0];return next&&state.current?{past:[...state.past,state.current].slice(-40),current:next,future:state.future.slice(1)}:state;}
+    if(!("value" in action))return state;
+    const next=typeof action.value==="function"?action.value(state.current):action.value;
+    if(action.type==="reset")return {past:[],current:next,future:[]};
+    if(!next||!state.current||JSON.stringify(next)===JSON.stringify(state.current))return state;
+    return {past:[...state.past,state.current].slice(-40),current:next,future:[]};
+  },{past:[],future:[]});
+  const draft=history.current;
+  const setDraft=(value:PortfolioContent|((v:PortfolioContent|undefined)=>PortfolioContent|undefined))=>dispatchHistory({type:"edit",value});
+  const [device,setDevice]=useState<"desktop"|"tablet"|"mobile">("desktop");
+  const [fullPreview,setFullPreview]=useState(false);
+  function stepHistory(type:"undo"|"redo"){dispatchHistory({type});setSaveError("");setReview(false);setPreviewMode("");}
   const [savedDraft, setSavedDraft] = useState<PortfolioContent>();
   const [initialStatus, setInitialStatus] = useState<"loading" | "ready" | "signed-out" | "error">("loading");
   const [section, setSection] = useState<EditorSection>("identity");
@@ -65,7 +78,7 @@ export default function Studio() {
       const portfolio = await api<OwnerPortfolio>("owner/portfolio", { signal });
       setSession(nextSession);
       setOwner(portfolio);
-      setDraft(portfolio.content);
+      dispatchHistory({type:"reset",value:portfolio.content});
       setSavedDraft(portfolio.content);
       setSaveError("");
       setActionError("");
@@ -358,7 +371,7 @@ export default function Studio() {
     : "Saved";
   const saveStatus = working === "save" ? "Saving…" : saveError ? "Save failed" : dirty ? "Unsaved changes" : savedStatus;
   const canPublish = owner.visibility !== "public" || unpublishedChanges;
-  const comparedTheme = previewMode === "classic" || previewMode === "immersive" ? previewMode : undefined;
+  const comparedTheme = previewMode && previewMode !== "recruiter" ? previewMode : undefined;
 
   return (
     <div className="fv-studio">
@@ -367,6 +380,7 @@ export default function Studio() {
         <div className="fv-studio-title">
           <div><p className="fv-eyebrow">Portfolio Studio</p><h1>{draft.identity.name || "Your portfolio"}</h1></div>
           <div className="fv-actions fv-studio-actions">
+            <button className="fv-button" type="button" disabled={!history.past.length||Boolean(working)} onClick={()=>stepHistory("undo")}>Undo</button><button className="fv-button" type="button" disabled={!history.future.length||Boolean(working)} onClick={()=>stepHistory("redo")}>Redo</button>
             <button className="fv-button fv-preview-toggle" type="button" aria-pressed={preview} onClick={showPreview}>{preview ? "Edit portfolio" : "Preview"}</button>
             <button className="fv-button" type="button" disabled={Boolean(!dirty || working)} onClick={() => void save()}>Save draft</button>
             <button className="fv-button fv-primary" type="button" disabled={Boolean(dirty || working || !canPublish)} onClick={() => setReview(true)}>Review & publish <Icon name="arrow" /></button>
@@ -392,7 +406,7 @@ export default function Studio() {
         {review && <PublishReview draft={draft} student={student} busy={Boolean(dirty || working || !canPublish)} onCancel={() => setReview(false)} onConfirm={() => void updateVisibility(true)} />}
         <Completion draft={draft} student={student} onStudent={setStudent} onSection={showSection} />
         <div className="fv-builder-guide"><strong>Build your portfolio</strong><span>Edit sections in any order → preview → publish. Drafts save automatically; publishing makes changes public.</span></div>
-        <div className={`fv-studio-body${preview ? " fv-studio-show-preview" : ""}`}>
+        <div className={`fv-studio-body${preview ? " fv-studio-show-preview" : ""}${fullPreview?" fv-studio-full-preview":""}`}>
           <nav className="fv-studio-sections" aria-label="Edit portfolio">
             <ul>
               {editorSections.map(([key, label]) => (
@@ -429,7 +443,8 @@ export default function Studio() {
                 <button type="button" className="fv-button" onClick={() => setTheme(comparedTheme)}>Use this as my portfolio theme</button>
               )}
             </div>
-            <div className="fv-preview-view" ref={previewElement}>
+            <div className="fv-device-toolbar" aria-label="Preview device">{(["desktop","tablet","mobile"] as const).map(d=><button type="button" className="fv-button" key={d} aria-pressed={device===d} onClick={()=>setDevice(d)}>{d[0].toUpperCase()+d.slice(1)}</button>)}<button type="button" className="fv-button" aria-pressed={fullPreview} onClick={()=>{setFullPreview(!fullPreview);setPreview(!fullPreview)}}>{fullPreview?"Exit expanded preview":"Expand preview"}</button></div>
+            <div className="fv-preview-view" ref={previewElement} data-device={device} style={{width:device==="mobile"?390:device==="tablet"?768:"100%",maxWidth:"100%",marginInline:"auto"}}>
               <PortfolioPresentation content={ownerPreviewSnapshot(draft)} basePath={`/u/${owner.slug}`} view={draftView} preview detailLinks={false} />
             </div>
           </section>
