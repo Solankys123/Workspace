@@ -58,7 +58,8 @@ test('company logos upload privately and fit the experience heading across theme
   expect((await page.request.get(mediaPath)).status()).toBe(200);
   const preview = await page.request.get('/studio/preview');
   expect(await preview.text()).toContain(mediaPath);
-  await page.getByRole('button', { name: 'Publish changes' }).click();
+  await page.getByRole('button', { name: 'Review & publish' }).click();
+  await page.getByRole('button', { name: 'Confirm publish', exact: true }).click();
   await expect(page.getByText('Your portfolio is published.')).toBeVisible();
   expect((await request.get(mediaPath)).status()).toBe(200);
 
