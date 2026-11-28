@@ -1,4 +1,4 @@
-import { assetReferences, contentSchema, emptyPortfolio, publicSnapshot, type PortfolioContent } from "../shared/schema";
+import { assetReferences, contentSchema, emptyPortfolio, publicSnapshot, defaultPresentation, type PresentationSettings, type PortfolioContent } from "../shared/schema";
 import { mediaLimits } from "../shared/media";
 import { db } from "./db";
 import { ApiError } from "./http";
@@ -34,6 +34,7 @@ export async function createPortfolio(request: Request, input: {
   name: string;
   role: string;
   slug: string;
+  theme?: PresentationSettings['theme'];
   switchConfirmed?: boolean;
 }) {
   const previous = await getSession(request);
@@ -48,7 +49,7 @@ export async function createPortfolio(request: Request, input: {
       INSERT INTO portfolios(id, slug, draft_json, created_at, updated_at)
       SELECT ?, ?, ?, ?, ? WHERE (SELECT count(*) FROM portfolios) < 100
       ON CONFLICT(slug) DO NOTHING
-    `).bind(portfolioId, input.slug, JSON.stringify(emptyPortfolio(input.name, input.role)), now, now),
+    `).bind(portfolioId, input.slug, JSON.stringify({ ...emptyPortfolio(input.name, input.role), ...(input.theme ? { presentation: { ...defaultPresentation, theme: input.theme } } : {}) }), now, now),
     db.prepare(`
       INSERT INTO owner_credentials(portfolio_id, recovery_digest)
       SELECT id, ? FROM portfolios WHERE id = ?
