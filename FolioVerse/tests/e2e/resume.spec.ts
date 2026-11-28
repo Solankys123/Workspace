@@ -1,5 +1,24 @@
 import { create, expectNoStore, makePrivate, originHeaders, OWNER, publish, session, state, update } from '../support/api';
 import { expect, test } from '../support/app';
+import { request as httpRequest } from 'node:http';
+
+// An early 413 can close the upload while the client is still sending bytes.
+// Assert the actual HTTP response status, not successful consumption of its body.
+function oversizedUploadStatus(url: string, headers: Record<string, string>, cookie: string) {
+  return new Promise<number>((resolve, reject) => {
+    const payload = Buffer.alloc(1024 * 1024 + 1);
+    const req = httpRequest(url, { method: 'POST', headers: { ...headers, Cookie: cookie, 'Content-Length': String(payload.length), 'Accept-Encoding': 'identity', Connection: 'close' } }, (res) => {
+      const status = res.statusCode;
+      res.on('error', () => { /* A rejected upload may close after the response headers. */ });
+      res.resume();
+      if (status === undefined) reject(new Error('Missing HTTP response status'));
+      else resolve(status);
+    });
+    req.on('error', reject);
+    req.setTimeout(10000, () => req.destroy(new Error('Oversized upload timed out')));
+    req.end(payload);
+  });
+}
 
 function pdf(label: string) {
   const stream = 'BT /F1 12 Tf 35 110 Td (' + label + ') Tj ET';
@@ -53,7 +72,9 @@ test('an owner can upload a private PDF, publish it deliberately, and replace it
   expect((await request.post(uploadPath, { headers, data: pdf('Anonymous') })).status()).toBe(401);
   expect((await page.request.post(uploadPath, { headers: { ...headers, Origin: 'https://example.test' }, data: pdf('Wrong origin') })).status()).toBe(403);
   expect((await page.request.post(uploadPath, { headers, data: Buffer.from('<html>Not a PDF</html>') })).status()).toBe(422);
-  expect((await page.request.post(uploadPath, { headers, data: Buffer.alloc(1024 * 1024 + 1) })).status()).toBe(413);
+  const cookie = (await page.context().cookies(app.origin)).map(({ name, value }) => `${name}=${value}`).join('; ');
+  expect(await oversizedUploadStatus(app.origin + uploadPath, headers, cookie)).toBe(413);
+  expect((await state(page.request)).content.resumePdf).toBeUndefined();
 
   await page.goto('/studio');
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
