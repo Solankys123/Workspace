@@ -2,9 +2,10 @@ import { useState, type ChangeEvent, type ReactNode } from "react";
 import { Icon } from "../portfolio/Icons";
 import type { PortfolioContent } from "../../shared/schema";
 import { defaultPresentation, normalizeSlug, type PresentationSettings } from "../../shared/schema";
+import { roles, skills, technologies, themes } from "../../shared/catalog";
 import { mediaLimits, maximumProjectImages, type AssetKind } from "../../shared/media";
 import type { OwnerAsset } from "./api";
-import { Check, EditorCard, Field, ListField, Reorder, reorder, moveAt, newProject, removeAt, replaceAt, sectionNames } from "./EditorFields";
+import { Check, EditorCard, Field, ListField, TagField, Reorder, reorder, moveAt, newProject, removeAt, replaceAt, sectionNames } from "./EditorFields";
 
 export const editorSections = [
   ["identity", "Identity"],
@@ -125,7 +126,7 @@ function Identity({ draft, setField, media }: { draft: PortfolioContent; setFiel
   return <>
     <div className="fv-editor-inputs">
       <Field label="Display name" value={identity.name} onChange={(value) => set("name", value)} maxLength={80} />
-      <Field label="Professional role" value={identity.role} onChange={(value) => set("role", value)} maxLength={100} />
+      <Field label="Professional role" suggestions={roles} value={identity.role} onChange={(value) => set("role", value)} maxLength={100} />
       <Field label="Positioning statement" value={identity.positioning} onChange={(value) => set("positioning", value)} maxLength={160} placeholder="The one idea you want visitors to remember" multiline />
       <Field label="Introduction" value={identity.introduction} onChange={(value) => set("introduction", value)} maxLength={1200} placeholder="A short introduction to you and your work" multiline />
       <Field label="Availability" value={draft.availability} onChange={(value) => setField("availability", value)} maxLength={100} hint="Leave empty to omit this line." />
@@ -157,9 +158,9 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
           <Field label="Project title" value={project.title} onChange={(title) => update(project.id, { title })} maxLength={110} />
           <label className="fv-field"><span>Case study URL slug</span><input value={project.slug} onChange={(event) => update(project.id, { slug: event.target.value })} onBlur={(event) => update(project.id, { slug: normalizeSlug(event.target.value) })} maxLength={32} autoCapitalize="none" spellCheck={false} /></label>
           <Field placeholder="What does this project do, and who is it for?" label="Project summary" value={project.summary} onChange={(summary) => update(project.id, { summary })} maxLength={360} multiline />
-          <Field placeholder="e.g. Developer, designer, analyst" label="Project role" value={project.role} onChange={(role) => update(project.id, { role })} maxLength={100} />
+          <Field placeholder="e.g. Developer, designer, analyst" label="Project role" suggestions={roles} value={project.role} onChange={(role) => update(project.id, { role })} maxLength={100} />
           <Field placeholder="e.g. Jan 2026 – Mar 2026" label="Project dates" value={project.dates} onChange={(dates) => update(project.id, { dates })} maxLength={80} />
-          <ListField label="Technologies" value={project.technologies} onChange={(technologies) => update(project.id, { technologies })} maxLength={480} hint="One technology per line." />
+          <TagField label="Technologies" value={project.technologies} onChange={(technologies) => update(project.id, { technologies })} maxLength={50} suggestions={technologies} />
           {narratives.map(([label, key]) => <Field key={key} label={label} value={project[key]} onChange={(value) => update(project.id, { [key]: value })} maxLength={1800} multiline />)}
           <fieldset className="fv-project-workflow">
             <legend>Conceptual workflow</legend>
@@ -217,7 +218,7 @@ function Experience({ draft, setField, media }: { draft: PortfolioContent; setFi
       return <EditorCard key={experience.id} title={experience.organisation || experience.role || `Experience ${index + 1}`} onRemove={() => setField("experiences", (current) => current.filter(({ id }) => id !== experience.id))}>
         <div className="fv-editor-inputs">
           <Field label="Organisation" value={experience.organisation} onChange={(organisation) => update({ organisation })} maxLength={110} />
-          <Field label="Role" value={experience.role} onChange={(role) => update({ role })} maxLength={100} />
+          <Field label="Role" suggestions={roles} value={experience.role} onChange={(role) => update({ role })} maxLength={100} />
           <Field label="Dates" value={experience.dates} onChange={(dates) => update({ dates })} maxLength={80} />
           <ListField label="Contributions" value={experience.contributions} onChange={(contributions) => update({ contributions })} maxLength={1800} hint="One contribution per line." />
         </div>
@@ -238,7 +239,7 @@ function About({ draft, setField }: { draft: PortfolioContent; setField: SetFiel
       <EditorCard key={capability.id} title={capability.label || `Capability ${index + 1}`} onRemove={() => setField("capabilities", removeAt(capabilities, index))}>
         <div className="fv-editor-inputs">
           <Field label="Capability name" value={capability.label} onChange={(label) => setField("capabilities", replaceAt(capabilities, index, { ...capability, label }))} maxLength={80} />
-          <ListField label="Skills" value={capability.skills} onChange={(skills) => setField("capabilities", replaceAt(capabilities, index, { ...capability, skills }))} maxLength={700} hint="One skill per line." />
+          <TagField label="Skills" value={capability.skills} onChange={(skills) => setField("capabilities", replaceAt(capabilities, index, { ...capability, skills }))} maxLength={60} suggestions={skills} />
         </div>
       </EditorCard>
     ))}
@@ -301,7 +302,7 @@ function Layout({ draft, setField, setTheme }: { draft: PortfolioContent; setFie
   return <>
     <div className="fv-editor-inputs fv-presentation-settings">
       <label className="fv-field"><span id="fv-theme-label">Portfolio theme</span><select aria-labelledby="fv-theme-label" value={settings.theme} onChange={(event) => setTheme(event.target.value as PresentationSettings["theme"])}>
-        <option value="classic">Studio Edition (Classic)</option><option value="immersive">Immersive Edition</option>
+        {themes.map(t=><option key={t.key} value={t.key}>{t.label}</option>)}
       </select></label>
       <label className="fv-field"><span id="fv-palette-label">Immersive accent palette</span><select aria-labelledby="fv-palette-label" value={settings.palette} onChange={(event) => update("palette", event.target.value as PresentationSettings["palette"])}>
         <option value="ion">Ion blue</option><option value="ultraviolet">Ultraviolet</option><option value="tide">Cyan tide</option>
