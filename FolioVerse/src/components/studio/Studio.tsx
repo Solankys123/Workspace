@@ -343,6 +343,8 @@ export default function Studio() {
     );
   }
 
+  const guides: Record<EditorSection, string> = { identity: "Start with your name, role, short introduction and portrait.", resume: "Optional: upload a PDF résumé or use the generated version. Choose whether visitors may download it.", projects: "Add one project at a time. A title is enough to start; links, images and case-study details can come later.", experience: "Add employment, internships or freelance work, with dates and your contributions.", about: "Describe your skills, education and certifications. Include only real credentials.", social: "Add public LinkedIn, GitHub or other professional links.", contact: "Choose which contact information visitors can see.", layout: "Choose a theme, preview it, and arrange or hide sections.", assets: "Manage uploaded images. Remove only unused files.", ownership: "Keep your recovery key safe. It is how you regain editing access." };
+  const stepIndex = editorSections.findIndex(([key]) => key === section);
   const selectedSection = editorSections.find(([key]) => key === section)?.[1];
   const unpublishedChanges = owner.draftRevision !== owner.publishedRevision;
   const savedStatus = owner.visibility === "public" && unpublishedChanges
@@ -381,13 +383,14 @@ export default function Studio() {
           {(saveError || actionError) && <button className="fv-text-button" type="button" disabled={Boolean(working)} onClick={() => void reload()}>Load latest saved version</button>}
           {feedback && <p className="fv-feedback" role="status">{feedback}</p>}
         </div>}
+        <div className="fv-builder-guide"><strong>Build your portfolio</strong><span>Edit sections in any order → preview → publish. Drafts save automatically; publishing makes changes public.</span></div>
         <div className={`fv-studio-body${preview ? " fv-studio-show-preview" : ""}`}>
           <nav className="fv-studio-sections" aria-label="Edit portfolio">
             <ul>
               {editorSections.map(([key, label]) => (
                 <li key={key}>
                   <button type="button" aria-current={key === section ? "true" : undefined} onClick={() => showSection(key)}>
-                    {label}<Icon name="arrow" />
+                    <span>{label}</span><Icon name="arrow" />
                   </button>
                 </li>
               ))}
@@ -396,10 +399,12 @@ export default function Studio() {
           </nav>
           <section className="fv-studio-editor" aria-labelledby="fv-editor-heading">
             <h2 id="fv-editor-heading" tabIndex={-1} ref={editorHeading}>{selectedSection}</h2>
+            <p className="fv-section-guide">{guides[section]}</p>
             {section === "ownership" ? <Ownership portfolio={owner} busy={Boolean(working)} onAction={(action, slug) => void ownership(action, slug)} />
               : section === "assets" ? <Assets assets={owner.assets} draft={draft} busy={Boolean(working)} onUpload={upload} onDelete={(id) => void deleteImage(id)} />
               : section === "resume" ? <ResumeEditor file={draft.resumePdf} busy={Boolean(working)} onUpload={uploadResume} onChange={(file) => setField("resumePdf", file)} />
               : <ContentEditor section={section} draft={draft} setField={setField} setTheme={setTheme} media={{ assets: owner.assets, uploading: working === "upload", busy: Boolean(working), onUpload: upload }} />}
+          <div className="fv-builder-next">{stepIndex > 0 && <button type="button" className="fv-button" onClick={() => showSection(editorSections[stepIndex-1][0])}>← Previous section</button>}{stepIndex < editorSections.length-1 && <button type="button" className="fv-button fv-primary" onClick={() => showSection(editorSections[stepIndex+1][0])}>Next: {editorSections[stepIndex+1][1]} →</button>}</div>
           </section>
           <section className="fv-studio-preview" aria-labelledby="fv-preview-heading">
             <header><h2 id="fv-preview-heading" tabIndex={-1} ref={previewHeading}>Live preview</h2><a className="fv-header-link" href="/studio/preview" target="_blank" rel="noopener noreferrer">Open saved preview <Icon name="arrow" /></a></header>
