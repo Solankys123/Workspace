@@ -8,7 +8,11 @@ test('Studio creates a private portfolio, saves its key, previews, publishes and
   const create = page.getByRole('button', { name: 'Create private portfolio' });
   await expect(create).toBeEnabled();
   await page.getByRole('textbox', { name: 'Display name' }).fill('Lina Fictional');
-  await page.getByRole('textbox', { name: 'Professional role' }).fill('Editorial technologist');
+  const role = page.getByRole('combobox', { name: 'Professional role' });
+  await expect(role).toHaveAttribute('list', 'fv-create-roles');
+  await expect(page.locator('#fv-create-roles option[value="Data Analyst"]')).toHaveCount(1);
+  await role.fill('Editorial technologist');
+  await expect(role).toHaveValue('Editorial technologist');
   await page.getByRole('textbox', { name: 'Portfolio URL' }).fill('lina-study');
   await create.click();
 
