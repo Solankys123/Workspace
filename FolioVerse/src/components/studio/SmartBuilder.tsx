@@ -1,3 +1,4 @@
+import { themes } from "../../shared/catalog";
 import type { PortfolioContent, PresentationSettings } from "../../shared/schema";
 import type { EditorSection } from "./Editors";
 export function checklist(d: PortfolioContent, student: boolean): {label:string; done:boolean; section:EditorSection}[] {
@@ -17,7 +18,7 @@ export function Completion({draft,student,onStudent,onSection}:{draft:PortfolioC
  return <details className="fv-smart-panel"><summary>Profile completion: {score}%</summary><progress max={100} value={score} aria-label="Recommended profile completeness"/><p className="fv-hint">Recommendations, not publishing requirements. You can skip anything that does not apply.</p><label className="fv-check"><input type="checkbox" checked={student} onChange={e=>onStudent(e.target.checked)}/> Student / fresher guidance</label>{student&&<p>Focus on coursework, projects, skills and education. Employment history is optional.</p>}<ul className="fv-completion-list">{items.map(i=><li key={i.label}><button type="button" className="fv-text-button" onClick={()=>onSection(i.section)}>{i.done?"✓":"○"} {i.label}</button></li>)}</ul></details>
 }
 export function Templates({theme,onTheme,onRecruiter}:{theme:PresentationSettings["theme"];onTheme:(v:PresentationSettings["theme"])=>void;onRecruiter:()=>void}){
- return <div className="fv-template-grid">{(["classic","immersive","recruiter"] as const).map(t=><button type="button" key={t} className="fv-template-card" aria-pressed={t==="recruiter"?undefined:theme===t} onClick={()=>t==="recruiter"?onRecruiter():onTheme(t)}><span className={"fv-template-art fv-template-"+t}><i/><i/><i/></span><strong>{t==="classic"?"Classic":t==="immersive"?"Immersive":"Recruiter"}</strong><small>{t==="recruiter"?"Preview only":t===theme?"Selected theme":"Use theme"}</small></button>)}</div>
+ return <div className="fv-template-grid">{themes.map(t=><button type="button" key={t.key} className="fv-template-card" aria-pressed={theme===t.key} onClick={()=>onTheme(t.key)}><span className={"fv-template-art fv-template-"+t.key}><i/><i/><i/></span><strong>{t.label}</strong><small>{t.audience} · {theme===t.key?"Selected":"Use theme"}</small></button>)}<button type="button" className="fv-template-card" onClick={onRecruiter}><strong>Recruiter</strong><small>Preview only</small></button></div>
 }
 export function PublishReview({draft,student,onCancel,onConfirm,busy}:{draft:PortfolioContent;student:boolean;onCancel:()=>void;onConfirm:()=>void;busy:boolean}){
  const missing=checklist(draft,student).filter(i=>!i.done);
