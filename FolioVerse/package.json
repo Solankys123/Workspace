@@ -12,7 +12,8 @@
     "check": "node scripts/local.mjs check",
     "build": "node scripts/local.mjs build",
     "preview": "node scripts/local.mjs preview",
-    "test": "node scripts/local.mjs test"
+    "test": "node scripts/local.mjs test",
+    "resume:setup": "node scripts/resume-tools.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.9",
