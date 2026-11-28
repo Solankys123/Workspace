@@ -945,3 +945,14 @@
 .fv-resume-editor h3 { margin: 0 0 .4rem; }
 .fv-resume-editor p { margin: 0 0 .65rem; line-height: 1.6; }
 .fv-resume-editor .fv-actions { margin-block: .4rem; }
+
+/* Guided creation and editing */
+.fv-onboard-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;list-style:none;padding:0;margin:1.3rem 0;}
+.fv-onboard-steps li{border:1px solid currentColor;border-radius:.55rem;padding:.75rem;display:grid;gap:.35rem;min-width:0;}
+.fv-onboard-steps li span{font-size:.78rem;line-height:1.4;}
+.fv-onboard-steps li:first-child{background:#e5efd5;color:#263327;}
+.fv-builder-guide{display:flex;flex-wrap:wrap;align-items:baseline;gap:.5rem 1rem;padding:1rem 1.2rem;border:1px solid #b5c4ad;border-radius:.6rem;background:#edf2e5;color:#263327;margin-block:1rem;}
+.fv-builder-guide span{font-size:.88rem;line-height:1.5;}
+.fv-section-guide{font-size:.9rem;line-height:1.6;margin:0 0 1.2rem;padding:.85rem 1rem;background:#edf2e5;color:#263327;border-radius:.5rem;}
+.fv-builder-next{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem;border-top:1px solid #aab5a4;padding-top:1.2rem;margin-top:1.5rem;}
+@media(max-width:420px){.fv-onboard-steps{grid-template-columns:1fr}.fv-onboard-steps li{grid-template-columns:auto 1fr;align-items:center}.fv-builder-next>*{flex:1 1 auto}}
