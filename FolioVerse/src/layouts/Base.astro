@@ -77,6 +77,38 @@ const socialImage = Astro.site ? new URL('/brand/social.png', Astro.site).href :
         });
       });
 
+      const gallery = document.querySelector<HTMLDialogElement>('#fv-gallery-dialog');
+      const galleryLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-gallery-image]'));
+      const fullImage = gallery?.querySelector<HTMLImageElement>('[data-gallery-full]');
+      let galleryIndex = 0;
+      let opener: HTMLAnchorElement | undefined;
+      function showGallery(index: number) {
+        if (!gallery || !fullImage || !galleryLinks.length) return;
+        galleryIndex = (index + galleryLinks.length) % galleryLinks.length;
+        const link = galleryLinks[galleryIndex];
+        fullImage.src = link.href;
+        fullImage.alt = link.querySelector('img')?.alt ?? '';
+        gallery.removeAttribute('data-zoom');
+        if (!gallery.open) gallery.showModal();
+      }
+      if (gallery && typeof gallery.showModal === 'function') {
+        galleryLinks.forEach((link, i) => link.addEventListener('click', event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault(); opener = link; showGallery(i);
+        }));
+        gallery.querySelector('[data-gallery-close]')?.addEventListener('click', () => gallery.close());
+        gallery.querySelector('[data-gallery-prev]')?.addEventListener('click', () => showGallery(galleryIndex - 1));
+        gallery.querySelector('[data-gallery-next]')?.addEventListener('click', () => showGallery(galleryIndex + 1));
+        gallery.querySelector('[data-gallery-zoom]')?.addEventListener('click', () => {
+          gallery.setAttribute('data-zoom', String(gallery.getAttribute('data-zoom') !== 'true'));
+        });
+        gallery.addEventListener('keydown', event => {
+          if (event.key === 'ArrowLeft') showGallery(galleryIndex - 1);
+          if (event.key === 'ArrowRight') showGallery(galleryIndex + 1);
+        });
+        gallery.addEventListener('close', () => { fullImage?.removeAttribute('src'); opener?.focus(); });
+      }
+
       const motion = matchMedia('(prefers-reduced-motion: no-preference)');
       const chapters = document.querySelectorAll<HTMLElement>('[data-chapter]');
       if (typeof IntersectionObserver !== 'undefined') {
