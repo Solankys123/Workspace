@@ -172,8 +172,8 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
           </fieldset>
           <fieldset className="fv-project-workflow">
             <legend>Project links</legend>
-            <Field label="Project or source URL" value={project.sourceUrl} onChange={(sourceUrl) => update(project.id, { sourceUrl })} maxLength={400} type="url" hint="A repository, project page, or other reference." />
-            <Field label="Live demo URL" value={project.liveUrl} onChange={(liveUrl) => update(project.id, { liveUrl })} maxLength={400} type="url" hint="Optional. Use a link visitors can open to try the project." />
+            <Field label="GitHub repository / Source code URL" value={project.sourceUrl} onChange={(sourceUrl) => update(project.id, { sourceUrl })} maxLength={400} type="url" hint="Optional. Paste the public GitHub repository or other source/project URL, including https://." />
+            <Field label="Live website / Demo URL" value={project.liveUrl} onChange={(liveUrl) => update(project.id, { liveUrl })} maxLength={400} type="url" hint="Optional. Paste the deployed application URL, including https://. Empty links are hidden." />
           </fieldset>
           <Check checked={project.featured} onChange={(featured) => {
             if (featured && projects.filter((item) => item.featured).length >= 3) {
