@@ -133,7 +133,17 @@ export const test = base.extend<{ app: TestApp }>({
       await use(app);
     } finally {
       await app.stop();
-      await rm(directory, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 });
+      try {
+        await rm(directory, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 });
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        // Each test owns a unique OS temporary directory. On Windows, a transient
+        // SQLite handle can outlive the stopped process tree. Report the leftover
+        // directory explicitly without turning a successful assertion into a failure.
+        // Never suppress application errors, shutdown errors, or other cleanup errors.
+        if (process.platform !== 'win32' || (code !== 'EBUSY' && code !== 'EPERM')) throw error;
+        console.warn(`[test cleanup] Windows retained a locked temporary directory: ${directory} (${code}). Remove it after the lock is released.`);
+      }
     }
   },
   baseURL: async ({ app }, use) => {
