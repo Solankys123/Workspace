@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AssetKind } from './media';
+import { maximumProjectImages, type AssetKind } from './media';
 
 const words = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const reserved = new Set([
@@ -47,7 +47,7 @@ const project = z.strictObject({
   decisions: text(1800),
   outcomes: text(1800),
   lessons: text(1800),
-  images: z.array(altImage).max(5),
+  images: z.array(altImage).max(maximumProjectImages),
   liveUrl: optionalWebsite,
   sourceUrl: optionalWebsite,
   featured: z.boolean(),
