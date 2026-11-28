@@ -62,7 +62,7 @@ test('Studio creates a private portfolio, saves its key, previews, publishes and
     expect((await visitor.reload())?.status()).toBe(404);
     await page.unroute(`**${OWNER}/draft`);
     await page.getByRole('button', { name: 'Retry save', exact: true }).click();
-    const publish = page.getByRole('button', { name: 'Publish changes' });
+    const publish = page.getByRole('button', { name: 'Review & publish' });
     await expect(publish).toBeEnabled();
 
     await page.getByRole('button', { name: 'Projects', exact: true }).click();
@@ -102,6 +102,7 @@ test('Studio creates a private portfolio, saves its key, previews, publishes and
     await savedPreview.close();
 
     await publish.click();
+  await page.getByRole('button', { name: 'Confirm publish', exact: true }).click();
     await expect.poll(async () => (await anonymous.request.get(url)).status()).toBe(200);
     expect((await visitor.reload())?.status()).toBe(200);
     await expect(visitor.getByText(draft, { exact: true }).first()).toBeVisible();
