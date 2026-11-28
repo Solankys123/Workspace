@@ -3,6 +3,7 @@ import { ExternalLink } from './Portfolio';
 import { DetailFooter } from './CaseStudy';
 import { Icon } from './Icons';
 import { credentialContent } from './immersive/presentation';
+import { resumeDownloadUrl } from '../../shared/resume';
 
 export function Resume({ content, basePath, demo = false }: { content: PortfolioContent; basePath: string; demo?: boolean }) {
   const { identity, projects, experiences, education, contact } = content;
@@ -13,6 +14,7 @@ export function Resume({ content, basePath, demo = false }: { content: Portfolio
       {demo && <div className="pf-case-demo"><div className="wrap">Sample portfolio · fictional content</div></div>}
       <header className="wrap pf-case-bar pf-resume-bar">
         <a className="fv-text-link" href={basePath}><Icon name="left" /> Back to portfolio</a>
+        {content.resumePdf && <a className="fv-text-link" href={resumeDownloadUrl(content.resumePdf.id)} download>Download uploaded PDF <Icon name="down" /></a>}
         <button className="fv-button fv-button-dark" type="button" data-print="" hidden>Print / Save as PDF</button>
         <noscript>Use your browser’s print command to save as PDF.</noscript>
       </header>

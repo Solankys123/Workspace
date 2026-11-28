@@ -51,7 +51,7 @@ test('motion preferences and keyboard navigation preserve public content', async
   await menu.focus();
   await expect(menu).toBeFocused();
   await page.keyboard.press('Enter');
-  const work = page.getByRole('link', { name: 'Work', exact: true });
+  const work = page.getByRole('link', { name: 'Projects', exact: true });
   await expect(work).toBeVisible();
   await work.focus();
   await page.keyboard.press('Escape');

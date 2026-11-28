@@ -7,6 +7,7 @@ import { Check, EditorCard, Field, ListField, moveAt, newProject, removeAt, repl
 
 export const editorSections = [
   ["identity", "Identity"],
+  ["resume", "Resume"],
   ["projects", "Projects"],
   ["experience", "Experience"],
   ["about", "About"],
@@ -277,7 +278,7 @@ function Layout({ draft, setField }: { draft: PortfolioContent; setField: SetFie
   </>;
 }
 
-export function ContentEditor({ section, draft, setField, media }: { section: Exclude<EditorSection, "assets" | "ownership">; draft: PortfolioContent; setField: SetField; media: AssetControls; }) {
+export function ContentEditor({ section, draft, setField, media }: { section: Exclude<EditorSection, "assets" | "ownership" | "resume">; draft: PortfolioContent; setField: SetField; media: AssetControls; }) {
   switch (section) {
     case "identity": return <Identity draft={draft} setField={setField} media={media} />;
     case "projects": return <Projects draft={draft} setField={setField} media={media} />;

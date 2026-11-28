@@ -97,7 +97,7 @@ test('Studio creates a private portfolio, saves its key, previews, publishes and
     expect(privateImageUrl?.startsWith('/media/')).toBe(true);
     expect((await anonymous.request.get(app.origin + privateImageUrl)).status()).toBe(404);
     await savedPreview.getByRole('link', { name: 'Back to portfolio' }).click();
-    await savedPreview.getByRole('link', { name: 'Résumé' }).click();
+    await savedPreview.getByRole('link', { name: 'View portfolio resume' }).click();
     await expect(savedPreview.getByRole('heading', { name: 'Material Index' })).toBeVisible();
     await savedPreview.close();
 

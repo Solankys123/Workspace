@@ -70,6 +70,7 @@ export const defaultPresentation: PresentationSettings = {
 export const contentSchema = z.strictObject({
   schemaVersion: z.literal(1),
   presentation: presentationSchema.optional(),
+  resumePdf: z.strictObject({ id: z.uuid(), share: z.boolean() }).optional(),
   identity: z.strictObject({
     name: required(80),
     role: required(100),
@@ -148,6 +149,7 @@ export function publicSnapshot(content: PortfolioContent): PortfolioContent {
 
   return {
     ...content,
+    resumePdf: content.resumePdf?.share ? content.resumePdf : undefined,
     projects: visible('work') ? content.projects : [],
     experiences: visible('experience') ? content.experiences : [],
     about: visible('about') ? content.about : '',
@@ -158,6 +160,10 @@ export function publicSnapshot(content: PortfolioContent): PortfolioContent {
       ? { ...content.contact, email: content.contact.showEmail ? content.contact.email : '' }
       : { email: '', showEmail: false, links: [] },
   };
+}
+
+export function ownerPreviewSnapshot(content: PortfolioContent): PortfolioContent {
+  return { ...publicSnapshot(content), resumePdf: content.resumePdf };
 }
 
 export function assetIds(content: PortfolioContent): string[] {

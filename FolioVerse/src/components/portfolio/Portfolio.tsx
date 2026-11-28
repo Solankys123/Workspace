@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PortfolioContent } from '../../shared/schema';
 import { Icon } from './Icons';
+import { portfolioNavigation, ResumeSection } from './ResumeSection';
 
 type Project = PortfolioContent['projects'][number];
 type Media = Project['images'][number];
@@ -121,7 +122,8 @@ export default function Portfolio({
   const portrait = identity.avatar;
   const heroMedia = portrait || heroProject?.images[0];
   const topSection = visible('work') ? 'work' : sections[0]?.key;
-  const showResume = visible('experience') || visible('work') || visible('about');
+  const mainId = preview && !standalone ? anchor('main-content') : 'main-content';
+  const navigation = portfolioNavigation('#' + mainId, (key) => '#' + anchor(key), visible);
   const Main = preview && !standalone ? 'div' : 'main';
 
   return (
@@ -129,26 +131,22 @@ export default function Portfolio({
       {demo && <div className="pf-demo-band"><div className="pf-wrap"><span>Sample portfolio · fictional content</span><a href="/"><span className="pf-band-made">Made with </span>FolioVerse <Icon name="arrow" /></a></div></div>}
       <header className="pf-header">
         <div className="pf-wrap pf-header-inner">
-          <a className="pf-identity" href={'#' + (preview && !standalone ? anchor('main-content') : 'main-content')}>
+          <a className="pf-identity" href={'#' + mainId}>
             <span className="pf-initials" aria-hidden="true">{initials(name)}</span><span>{name}</span>
           </a>
-          {sections.length > 0 && (
-            <>
-              <nav className="pf-main-nav" aria-label="Portfolio" data-section-nav={preview ? undefined : ''}>
-                {sections.map(({ key }) => <a key={key} href={'#' + anchor(key)}>{label[key]}</a>)}
-              </nav>
-              <details className="public-menu pf-mobile-menu">
-                <summary aria-label="Portfolio menu"><Icon name="menu" className="menu-open-icon" /><Icon name="close" className="menu-close-icon" /></summary>
-                <nav aria-label="Mobile portfolio">
-                  {sections.map(({ key }) => <a key={key} href={'#' + anchor(key)}>{label[key]} <Icon name="arrow" /></a>)}
-                </nav>
-              </details>
-            </>
-          )}
+          <nav className="pf-main-nav" aria-label="Portfolio" data-section-nav={preview ? undefined : ''}>
+            {navigation.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}
+          </nav>
+          <details className="public-menu pf-mobile-menu">
+            <summary aria-label="Portfolio menu"><Icon name="menu" className="menu-open-icon" /><Icon name="close" className="menu-close-icon" /></summary>
+            <nav aria-label="Mobile portfolio">
+              {navigation.map(({ label, href }) => <a key={href} href={href}>{label} <Icon name="arrow" /></a>)}
+            </nav>
+          </details>
         </div>
       </header>
 
-      <Main id={preview && !standalone ? anchor('main-content') : 'main-content'}>
+      <Main id={mainId}>
         <section className="pf-wrap pf-hero" aria-label="Introduction">
           <div className="pf-hero-copy">
             <p className="fv-eyebrow pf-hero-owner"><span></span>{name}</p>
@@ -157,7 +155,7 @@ export default function Portfolio({
             {identity.introduction && <p className="pf-intro">{identity.introduction}</p>}
             <div className="pf-hero-actions">
               {topSection && <a className="fv-button fv-button-dark" href={'#' + anchor(topSection)}>{topSection === 'work' ? 'View selected work' : label[topSection]} <Icon name="down" /></a>}
-              {showResume && detailLinks && <a className="fv-text-link" href={basePath + '/resume'}>Résumé <Icon name="arrow" /></a>}
+              <a className="fv-text-link" href="#resume">Résumé <Icon name="arrow" /></a>
             </div>
             {content.availability && <p className="pf-available"><span aria-hidden="true"></span>{content.availability}</p>}
           </div>
@@ -178,6 +176,8 @@ export default function Portfolio({
             </figure>
           </div>
         </section>
+
+        <ResumeSection basePath={basePath} file={content.resumePdf} detailLinks={detailLinks} />
 
         {sections.map(({ key }, index) => {
           if (key === 'work') return (

@@ -172,6 +172,9 @@ const validManifest = `
   (SELECT COUNT(a.id) = COUNT(*) AND COALESCE(SUM(a.byte_count), 0) <= ${maximumProfileImageBytes - maximumImageBytes}
    FROM json_each(?) AS ref LEFT JOIN assets AS a ON a.id = ref.value AND a.portfolio_id = portfolios.id)
 `;
+const validResume = `(? IS NULL OR EXISTS (
+  SELECT 1 FROM resume_pdfs WHERE id = ? AND portfolio_id = portfolios.id
+))`;
 
 export async function updateDraft(owner: OwnerSession, proposed: unknown, expectedRevision: number) {
   const parsed = contentSchema.safeParse(proposed);
@@ -179,19 +182,20 @@ export async function updateDraft(owner: OwnerSession, proposed: unknown, expect
   const content = parsed.data;
   const serialized = JSON.stringify(content);
   const storedManifest = manifest(content);
+  const resumeId = content.resumePdf?.id ?? null;
   const now = Date.now();
   const row = await db.prepare(`
     UPDATE portfolios
     SET draft_json = ?, draft_assets = ?, draft_revision = draft_revision + 1, state_version = state_version + 1, updated_at = ?
-    WHERE portfolios.id = ? AND draft_revision = ? AND ${hasSession("portfolios.id")} AND ${validManifest}
+    WHERE portfolios.id = ? AND draft_revision = ? AND ${hasSession("portfolios.id")} AND ${validManifest} AND ${validResume}
     RETURNING draft_revision AS draftRevision, state_version AS stateVersion
-  `).bind(serialized, storedManifest, now, owner.portfolioId, expectedRevision, owner.digest, now, storedManifest)
+  `).bind(serialized, storedManifest, now, owner.portfolioId, expectedRevision, owner.digest, now, storedManifest, resumeId, resumeId)
     .first<{ draftRevision: number; stateVersion: number }>();
   if (row) return row;
   const current = await readOwnerRecord(owner);
   if (!current) throw new ApiError(401, "Restore ownership to continue.");
   if (current.draft_revision !== expectedRevision) throw conflict();
-  throw new ApiError(422, "One or more images are unavailable or exceed the portfolio image allowance.");
+  throw new ApiError(422, "Check that all images and the résumé PDF are available and within the upload limits.");
 }
 
 export async function publishDraft(owner: OwnerSession, expectedRevision: number, expectedVersion: number) {
@@ -203,15 +207,16 @@ export async function publishDraft(owner: OwnerSession, expectedRevision: number
   const snapshot = publicSnapshot(draft.data);
   const serialized = JSON.stringify(snapshot);
   const publishedManifest = manifest(snapshot);
+  const resumeId = snapshot.resumePdf?.id ?? null;
   const now = Date.now();
   const row = await db.prepare(`
     UPDATE portfolios
     SET visibility = 'public', published_json = ?, published_assets = ?, published_revision = draft_revision,
       state_version = state_version + 1, updated_at = ?
     WHERE portfolios.id = ? AND draft_revision = ? AND state_version = ?
-      AND ${hasSession("portfolios.id")} AND ${validManifest}
+      AND ${hasSession("portfolios.id")} AND ${validManifest} AND ${validResume}
     RETURNING state_version AS stateVersion, published_revision AS publishedRevision, visibility
-  `).bind(serialized, publishedManifest, now, owner.portfolioId, expectedRevision, expectedVersion, owner.digest, now, publishedManifest)
+  `).bind(serialized, publishedManifest, now, owner.portfolioId, expectedRevision, expectedVersion, owner.digest, now, publishedManifest, resumeId, resumeId)
     .first<{ stateVersion: number; publishedRevision: number; visibility: "public" }>();
   if (row) return row;
   if (!(await readOwnerRecord(owner))) throw new ApiError(401, "Restore ownership to continue.");

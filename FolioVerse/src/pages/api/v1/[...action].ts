@@ -6,6 +6,7 @@ import { addImage, removeImage } from "../../../server/assets";
 import { settings } from "../../../server/db";
 import { ApiError, errorResponse, json, readJson } from "../../../server/http";
 import { onLoopback, requireSession, verifyOrigin } from "../../../server/owner";
+import { uploadResume } from "../../../server/resume";
 import {
   createPortfolio, deletePortfolio, getOwnerPortfolio, makePrivate, publishDraft,
   restoreOwnership, rotateRecoveryKey, signOut, slugAvailable, updateDraft,
@@ -75,6 +76,7 @@ export const ALL: APIRoute = async ({ request, params, url }) => {
       case "POST owner/publish":
       case "POST owner/make-private":
       case "POST owner/assets":
+      case "POST owner/resume":
       case "POST owner/rotate-key":
       case "POST owner/sign-out":
       case "POST owner/sign-out-all":
@@ -85,7 +87,7 @@ export const ALL: APIRoute = async ({ request, params, url }) => {
     }
 
     const owner = await requireSession(request, true);
-    await throttle(request, route === "POST owner/assets" ? "upload" : "write", owner.portfolioId);
+    await throttle(request, route === "POST owner/assets" || route === "POST owner/resume" ? "upload" : "write", owner.portfolioId);
     if (assetId) {
       await removeImage(owner, assetId);
       return json({ ok: true });
@@ -106,6 +108,8 @@ export const ALL: APIRoute = async ({ request, params, url }) => {
       }
       case "POST owner/assets":
         return json(await addImage(request, owner), 201);
+      case "POST owner/resume":
+        return json(await uploadResume(request, owner), 201);
       case "POST owner/rotate-key": {
         await parse(request, empty);
         const result = await rotateRecoveryKey(request, owner);

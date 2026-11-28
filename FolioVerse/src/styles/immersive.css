@@ -276,3 +276,14 @@ html:has(.im-shell[data-motion="off"]:not([data-im-embedded])), html:has(body > 
     border-top: 1px dashed color-mix(in srgb, var(--im-accent) 55%, transparent);
   }
 }
+
+@container (max-width: 64rem) {
+  .im-top-inner { flex-wrap: wrap; padding-block: .35rem; }
+  .im-shell .im-nav { display: flex; flex: 1 0 100%; order: 3; flex-wrap: wrap; gap: 0 .9rem; border-top: 1px solid var(--im-line); }
+  .im-shell .im-nav a { min-height: 2.45rem; }
+  .im-shell [id] { scroll-margin-block-start: 8rem; }
+}
+@media (max-width: 64rem) {
+  .im-recruiter-top .im-wrap { flex-wrap: wrap; }
+  .im-recruiter-top .im-nav { display: flex; flex: 1 0 100%; order: 3; flex-wrap: wrap; gap: 0 .9rem; }
+}

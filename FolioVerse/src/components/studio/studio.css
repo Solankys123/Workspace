@@ -935,3 +935,9 @@
 .fv-project-workflow legend { padding-inline: .3rem; font-weight: 760; }
 .fv-workflow-step { display: grid; gap: .25rem; margin-bottom: .9rem; border-bottom: 1px solid var(--line); padding-bottom: .65rem; }
 .fv-presentation-settings { margin-bottom: 1.4rem; }
+
+.fv-resume-editor { display: grid; gap: 1.25rem; }
+.fv-resume-editor section { border-top: 1px solid var(--line); padding-top: .7rem; }
+.fv-resume-editor h3 { margin: 0 0 .4rem; }
+.fv-resume-editor p { margin: 0 0 .65rem; line-height: 1.6; }
+.fv-resume-editor .fv-actions { margin-block: .4rem; }

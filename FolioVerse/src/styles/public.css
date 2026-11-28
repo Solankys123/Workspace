@@ -345,3 +345,20 @@ div.pf-project-link .pf-project-arrow { display: none; }
   .pf-resume-contact svg { display: none; }
   .pf-resume article { break-inside: avoid; }
 }
+
+.fv-resume-section {
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+  border-block: 1px solid var(--im-line, var(--line, #d4d7c9));
+}
+.fv-resume-inner {
+  width: min(100% - 2 * clamp(1.2rem, 4.4vw, 5rem), 96rem);
+  margin-inline: auto;
+}
+.fv-resume-inner h2 { margin: 0 0 1.2rem; font-size: clamp(2rem, 4vw, 3.8rem); line-height: 1; letter-spacing: -.055em; }
+.fv-resume-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem clamp(1.2rem, 4vw, 4rem); }
+.fv-resume-options article { min-width: 0; border-top: 1px solid var(--im-line, var(--line, #d4d7c9)); padding-top: .9rem; }
+.fv-resume-options h3 { margin: 0 0 .35rem; font-weight: 790; font-size: 1.05rem; }
+.fv-resume-options p { margin: 0; color: var(--im-muted, var(--muted, #555b68)); line-height: 1.6; }
+.fv-resume-options a { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; text-underline-offset: .22em; font-weight: 740; }
+.fv-resume-options a svg { width: 1rem; height: 1rem; flex: none; }
+.im-recruiter .fv-resume-inner { width: 100%; }

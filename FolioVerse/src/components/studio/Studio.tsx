@@ -2,16 +2,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../portfolio/Icons";
 import PortfolioPresentation from "../portfolio/immersive/PortfolioView";
 import { portfolioView, views, type PortfolioView } from "../portfolio/immersive/presentation";
-import { contentSchema, publicSnapshot, type PortfolioContent } from "../../shared/schema";
+import { contentSchema, ownerPreviewSnapshot, type PortfolioContent } from "../../shared/schema";
 import { api, ApiError, errorText, type OwnerAsset, type OwnerPortfolio, type OwnerSession } from "./api";
 import { ContentEditor, editorSections, type EditorSection } from "./Editors";
 import { compressImage } from "./media";
 import RecoveryKey from "./RecoveryKey";
 import { Assets, Ownership, type OwnershipAction } from "./StudioSettings";
+import ResumeEditor from "./ResumeEditor";
+import { maximumResumeBytes } from "../../shared/resume";
 
 type DraftResult = Pick<OwnerPortfolio, "draftRevision" | "stateVersion">;
 type VisibilityResult = Pick<OwnerPortfolio, "stateVersion" | "publishedRevision" | "visibility">;
-type Work = "save" | "publish" | "private" | "ownership" | "upload" | "delete-image";
+type Work = "save" | "publish" | "private" | "ownership" | "upload" | "delete-image" | "upload-resume";
 const blankLines = (values: string[]) => values.filter((value) => value.trim());
 
 function prepareDraft(content: PortfolioContent) {
@@ -209,6 +211,22 @@ export default function Studio() {
     }
   }
 
+  async function uploadResume(file: File) {
+    if (!session || !start("upload-resume")) return;
+    try {
+      if (file.size > maximumResumeBytes) throw new Error("Choose a PDF up to 1 MiB.");
+      const { id } = await api<{ id: string }>("owner/resume", {
+        method: "POST", csrf: session.csrfToken, body: file.slice(0, file.size, "application/pdf"),
+      });
+      setField("resumePdf", { id, share: false });
+      setFeedback("Résumé PDF uploaded to your draft.");
+    } catch (failure) {
+      setActionError(errorText(failure));
+    } finally {
+      finish();
+    }
+  }
+
   async function ownership(action: OwnershipAction, confirmSlug?: string) {
     if (!session || activeWork.current) return;
     const confirmation = {
@@ -335,7 +353,7 @@ export default function Studio() {
         </div>
         <div className="fv-studio-status">
           <p className={`fv-visibility fv-visibility-${owner.visibility}`}><span aria-hidden="true"></span>{owner.visibility === "public" ? "Published" : "Private"}</p>
-          <p role="status">{saveStatus}{working === "upload" ? " · Processing image…" : ""}</p>
+          <p role="status">{saveStatus}{working === "upload" ? " · Processing image…" : working === "upload-resume" ? " · Uploading résumé…" : ""}</p>
           {owner.visibility === "public" && (
             <>
               <a className="fv-header-link" href={`/u/${owner.slug}`} target="_blank" rel="noopener noreferrer">View public portfolio <Icon name="arrow" /></a>
@@ -367,6 +385,7 @@ export default function Studio() {
             <h2 id="fv-editor-heading" tabIndex={-1} ref={editorHeading}>{selectedSection}</h2>
             {section === "ownership" ? <Ownership portfolio={owner} busy={Boolean(working)} onAction={(action, slug) => void ownership(action, slug)} />
               : section === "assets" ? <Assets assets={owner.assets} draft={draft} busy={Boolean(working)} onUpload={upload} onDelete={(id) => void deleteImage(id)} />
+              : section === "resume" ? <ResumeEditor file={draft.resumePdf} busy={Boolean(working)} onUpload={uploadResume} onChange={(file) => setField("resumePdf", file)} />
               : <ContentEditor section={section} draft={draft} setField={setField} media={{ assets: owner.assets, uploading: working === "upload", busy: Boolean(working), onUpload: upload }} />}
           </section>
           <section className="fv-studio-preview" aria-labelledby="fv-preview-heading">
@@ -378,7 +397,7 @@ export default function Studio() {
               </select>
             </label>
             <div className="fv-preview-view" ref={previewElement}>
-              <PortfolioPresentation content={publicSnapshot(draft)} basePath={`/u/${owner.slug}`} view={draftView} preview detailLinks={false} />
+              <PortfolioPresentation content={ownerPreviewSnapshot(draft)} basePath={`/u/${owner.slug}`} view={draftView} preview detailLinks={false} />
             </div>
           </section>
         </div>

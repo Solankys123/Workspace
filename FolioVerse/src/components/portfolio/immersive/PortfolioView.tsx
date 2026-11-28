@@ -1,5 +1,6 @@
 import { defaultPresentation, type PortfolioContent } from '../../../shared/schema';
 import { Icon } from '../Icons';
+import { portfolioNavigation, ResumeSection } from '../ResumeSection';
 import Portfolio, { ExternalLink, ProjectImage, mediaUrl, safeExternal } from '../Portfolio';
 import { chapterNames, credentialContent, projectHref, viewHref, views, type PortfolioView as View } from './presentation';
 import { Workflow } from './Workflow';
@@ -142,6 +143,7 @@ function Immersive({ content, basePath, demo, preview, detailLinks = true }: Vie
   const { identity } = content;
   const { chapters, email, links, skills, certifications } = visibleChapters(content);
   const visible = (key: Section) => chapters.some((section) => key === section.key);
+  const navigation = portfolioNavigation('#im-opening', (key) => '#im-' + key, visible);
   const projects = [...content.projects.filter(({ featured }) => featured), ...content.projects.filter(({ featured }) => !featured)];
   const embedded = preview && !detailLinks;
   const Main = embedded ? 'div' : 'main';
@@ -150,9 +152,9 @@ function Immersive({ content, basePath, demo, preview, detailLinks = true }: Vie
     <header className="im-top">
       <div className="im-wrap im-top-inner">
         <a className="im-wordmark" href="#im-opening"><span className="im-mark" aria-hidden="true" />{identity.name}</a>
-        {chapters.length > 0 && <nav className="im-nav" aria-label="Portfolio sections">
-          {chapters.map(({ key }) => <a key={key} href={'#im-' + key}>{chapterNames[key]}</a>)}
-        </nav>}
+        <nav className="im-nav" aria-label="Portfolio sections">
+          {navigation.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}
+        </nav>
         {detailLinks && <ViewPicker basePath={basePath} view="immersive" demo={demo} />}
       </div>
       <progress className="im-progress" max="100" value="0" aria-label="Reading progress" />
@@ -170,8 +172,7 @@ function Immersive({ content, basePath, demo, preview, detailLinks = true }: Vie
               {chapters[0] && <a className="im-primary" data-im-magnet href={'#im-' + chapters[0].key}>
                 {chapters[0].key === 'work' ? 'Explore the work' : 'Explore the portfolio'} <Icon name="down" />
               </a>}
-              {detailLinks && (visible('work') || visible('experience') || visible('about')) &&
-                <a className="im-secondary" href={basePath + '/resume'}>Résumé <Icon name="arrow" /></a>}
+              <a className="im-secondary" href="#resume">Résumé <Icon name="arrow" /></a>
             </div>
             {content.availability && <p className="im-availability"><span />{content.availability}</p>}
           </div>
@@ -185,6 +186,7 @@ function Immersive({ content, basePath, demo, preview, detailLinks = true }: Vie
         </div>
         {chapters[0] && <div className="im-wrap im-next"><a href={'#im-' + chapters[0].key}><span /><span>Scroll to {chapterNames[chapters[0].key].toLowerCase()}</span></a></div>}
       </section>
+      <ResumeSection basePath={basePath} file={content.resumePdf} detailLinks={detailLinks} />
       {chapters.map(({ key }, index) => (
         <section className={'im-section im-section-' + key} id={'im-' + key} key={key}>
           <div className="im-wrap">
@@ -215,9 +217,15 @@ function Recruiter({ content, basePath, demo, preview, detailLinks = true }: Vie
   const { identity } = content;
   const { chapters, email, links, skills, certifications } = visibleChapters(content);
   const Main = preview && !detailLinks ? 'div' : 'main';
+  const navigation = portfolioNavigation('#im-recruiter-opening', (key) => '#recruiter-' + key,
+    (key) => chapters.some((section) => section.key === key));
   return <div className="im-recruiter">
     <header className="im-recruiter-top">
-      <div className="im-wrap"><a href="#im-recruiter-opening">{identity.name}</a>{detailLinks && <ViewPicker basePath={basePath} view="recruiter" demo={demo} />}</div>
+      <div className="im-wrap">
+        <a href="#im-recruiter-opening">{identity.name}</a>
+        <nav className="im-nav" aria-label="Portfolio sections">{navigation.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}</nav>
+        {detailLinks && <ViewPicker basePath={basePath} view="recruiter" demo={demo} />}
+      </div>
     </header>
     <Main className="im-wrap im-recruiter-main" id={Main === 'main' ? 'main-content' : undefined}>
       <header className="im-recruiter-opening" id="im-recruiter-opening">
@@ -226,11 +234,11 @@ function Recruiter({ content, basePath, demo, preview, detailLinks = true }: Vie
           <h1>{identity.name}</h1>
           <p className="im-recruiter-role">{identity.role}</p>
           {(identity.introduction || identity.positioning) && <p>{identity.introduction || identity.positioning}</p>}
-          {detailLinks && <a className="im-secondary" href={basePath + '/resume'}>Résumé <Icon name="arrow" /></a>}
+          <a className="im-secondary" href="#resume">Résumé <Icon name="arrow" /></a>
         </div>
         {identity.avatar && <img src={mediaUrl(identity.avatar.assetId)} alt={identity.avatar.alt} width="134" height="154" loading="eager" decoding="async" />}
       </header>
-      {chapters.length > 0 && <nav className="im-recruiter-nav" aria-label="Recruiter sections">{chapters.map(({ key }) => <a href={'#recruiter-' + key} key={key}>{chapterNames[key]}</a>)}</nav>}
+      <ResumeSection basePath={basePath} file={content.resumePdf} detailLinks={detailLinks} />
       {chapters.map(({ key }) => <section className="im-recruiter-section" id={'recruiter-' + key} key={key}>
         <h2>{{ work: 'Projects', experience: 'Experience', about: 'Skills and credentials', contact: 'Contact' }[key]}</h2>
         {key === 'work' && <div className="im-recruiter-projects">{content.projects.map((project) => <article key={project.id}>
