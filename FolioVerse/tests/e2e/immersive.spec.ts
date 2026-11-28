@@ -178,7 +178,8 @@ test('a theme change replaces a temporary preview and stays saved through reload
   await page.getByRole('button', { name: 'Layout', exact: true }).click();
   await expect(theme).toHaveValue('immersive');
   await expect(page.locator('.fv-preview-view .im-shell')).toBeVisible();
-  await page.getByRole('button', { name: 'Publish changes' }).click();
+  await page.getByRole('button', { name: 'Review & publish' }).click();
+  await page.getByRole('button', { name: 'Confirm publish', exact: true }).click();
   await expect(page.getByText('Your portfolio is published.')).toBeVisible();
   expect(await (await request.get(publicPath)).text()).toContain('class="im-shell"');
 
@@ -198,7 +199,8 @@ test('a theme change replaces a temporary preview and stays saved through reload
   await expect(preview).toHaveValue('');
   await expect.poll(async () => (await state(page.request)).content.presentation?.theme).toBe('classic');
   await expect(page.locator('.fv-preview-view .pf-site')).toBeVisible();
-  await page.getByRole('button', { name: 'Publish changes' }).click();
+  await page.getByRole('button', { name: 'Review & publish' }).click();
+  await page.getByRole('button', { name: 'Confirm publish', exact: true }).click();
   await expect(page.getByText('Your portfolio is published.')).toBeVisible();
   expect(await (await request.get(publicPath)).text()).toContain('class="pf-site"');
 });
