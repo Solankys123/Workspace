@@ -143,7 +143,7 @@ test('Studio social and project links publish safely and full text fits both the
       if (theme === 'recruiter') await checkPresentation(visitor, url + suffix, theme);
       const card = visitor.locator('main').getByRole('link', { name: 'Live demo', exact: true });
       await expect(card).toHaveAttribute('href', live);
-      await expect(visitor.locator('main').getByRole('link', { name: 'Project link', exact: true })).toHaveAttribute('href', reference);
+      await expect(visitor.locator('main').getByRole('link', { name: 'Project / Source link', exact: true })).toHaveAttribute('href', reference);
       const initialColor = await card.evaluate((node) => getComputedStyle(node).backgroundColor);
       await card.hover();
       await expect.poll(() => card.evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe(initialColor);
@@ -158,7 +158,7 @@ test('Studio social and project links publish safely and full text fits both the
         expect((await visitor.goto(caseUrl + suffix))?.status()).toBe(200);
         await expectReadable(visitor, 'main .pf-case-heading', title);
         await expect(visitor.locator('.pf-case-hero-image img')).toHaveCSS('object-fit', 'contain');
-        await expect(visitor.getByRole('link', { name: 'Project link', exact: true })).toHaveAttribute('href', reference);
+        await expect(visitor.getByRole('link', { name: 'Project / Source link', exact: true })).toHaveAttribute('href', reference);
         await expect(visitor.getByRole('link', { name: 'Live demo', exact: true })).toHaveAttribute('href', live);
         await expect.poll(() => visitor.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       }
