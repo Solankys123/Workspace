@@ -4,7 +4,7 @@ import type { PortfolioContent } from "../../shared/schema";
 import { defaultPresentation, normalizeSlug, type PresentationSettings } from "../../shared/schema";
 import { mediaLimits, type AssetKind } from "../../shared/media";
 import type { OwnerAsset } from "./api";
-import { Check, EditorCard, Field, ListField, moveAt, newProject, removeAt, replaceAt, sectionNames } from "./EditorFields";
+import { Check, EditorCard, Field, ListField, Reorder, reorder, moveAt, newProject, removeAt, replaceAt, sectionNames } from "./EditorFields";
 
 export const editorSections = [
   ["identity", "Identity"],
@@ -150,6 +150,7 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
   const [featureError, setFeatureError] = useState("");
   return <>
     <p className="fv-hint">Start with a project title and short summary. Expand a project to edit it. Everything else is optional. Feature up to three projects.</p>
+    <Reorder labels={projects.map(p=>p.title)} onMove={(from,to)=>setField("projects",current=>reorder(current,from,to))}/>
     {projects.map((project, index) => (
       <EditorCard key={project.id} title={project.title || `Project ${index + 1}`} initiallyOpen={index === 0 || project.title === "Untitled project"} onRemove={() => setField("projects", removeAt(projects, index))}>
         <div className="fv-editor-inputs">
@@ -185,6 +186,7 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
           }}>Feature this project</Check>
         </div>
         <div className="fv-image-list">
+          <Reorder labels={project.images.map((im,i)=>`${i===0?"Cover":"Gallery"}: ${im.alt}`)} onMove={(from,to)=>update(project.id,current=>({images:reorder(current.images,from,to)}))}/>
           {project.images.map((image, imageIndex) => (
             <ImageEditor key={imageIndex} label={imageIndex === 0 ? "Opening image" : `Gallery image ${imageIndex}`} selection={image} media={media} setSelection={(changed) => {
               update(project.id, (current) => {
@@ -208,6 +210,7 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
 function Experience({ draft, setField, media }: { draft: PortfolioContent; setField: SetField; media: AssetControls }) {
   const { experiences } = draft;
   return <>
+    <Reorder labels={experiences.map(e=>e.organisation||e.role||"Experience")} onMove={(from,to)=>setField("experiences",current=>reorder(current,from,to))}/>
     {experiences.map((experience, index) => {
       const update = (changes: Partial<typeof experience>) => setField("experiences", (current) =>
         current.map((item) => item.id === experience.id ? { ...item, ...changes } : item));
