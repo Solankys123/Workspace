@@ -1,7 +1,9 @@
 import { defaultPresentation, type PortfolioContent } from '../../../shared/schema';
 import { Icon } from '../Icons';
 import { portfolioNavigation, ResumeSection } from '../ResumeSection';
-import Portfolio, { ExternalLink, ProjectImage, mediaUrl, safeExternal } from '../Portfolio';
+import { ExternalLink, ProjectLinks, publicSocialLinks, SocialLinks } from '../Links';
+import { ExperienceHeading } from '../ExperienceHeading';
+import Portfolio, { ProjectImage, mediaUrl } from '../Portfolio';
 import { chapterNames, credentialContent, projectHref, viewHref, views, type PortfolioView as View } from './presentation';
 import { Workflow } from './Workflow';
 import '../../../styles/recruiter.css';
@@ -39,7 +41,7 @@ function ViewPicker({ basePath, view, demo = false, preview = false }: { basePat
 function visibleChapters(content: PortfolioContent) {
   const { skills, certifications } = credentialContent(content);
   const email = content.contact.showEmail && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u.test(content.contact.email) ? content.contact.email : '';
-  const links = content.contact.links.filter(({ label, url }) => label && safeExternal(url));
+  const links = publicSocialLinks(content);
   const populated: Record<Section, boolean> = {
     work: !!content.projects.length,
     experience: !!content.experiences.length,
@@ -52,6 +54,10 @@ function visibleChapters(content: PortfolioContent) {
 
 function ordinal(value: number) {
   return String(value).padStart(2, '0');
+}
+
+function needsCompactName(name: string) {
+  return name.length > 34 || /\p{L}{16}/u.test(name);
 }
 
 function ProjectExhibition({ projects, basePath, demo, enabled, layout }: { projects: Project[]; basePath: string; demo?: boolean; enabled: boolean; layout: 'exhibition' | 'gallery' }) {
@@ -74,7 +80,10 @@ function ProjectExhibition({ projects, basePath, demo, enabled, layout }: { proj
           {!!project.technologies.length && <ul className="im-technologies" aria-label="Technologies">
             {project.technologies.map((item, i) => <li key={i}>{item}</li>)}
           </ul>}
-          {enabled && <a className="im-detail-link" href={href} aria-label={'Read case study: ' + project.title}>Read case study <Icon name="arrow" /></a>}
+          {enabled && <>
+            <a className="im-detail-link" href={href} aria-label={'Read case study: ' + project.title}>Read case study <Icon name="arrow" /></a>
+            <ProjectLinks project={project} />
+          </>}
         </div>
         <Workflow steps={project.workflow} />
       </article>;
@@ -86,10 +95,8 @@ function Career({ experiences }: { experiences: PortfolioContent['experiences'] 
   return <ol className="im-timeline" data-im-timeline>
     {experiences.map((record) => <li key={record.id}>
       <div className="im-milestone-mark" aria-hidden="true" />
-      {record.dates && <p className="im-kicker">{record.dates}</p>}
       <div data-im-reveal>
-        <h3>{record.role}</h3>
-        <p className="im-organisation">{record.organisation}</p>
+        <ExperienceHeading record={record} />
         {!!record.contributions.length && <ul>{record.contributions.map((text, index) => <li key={index}>{text}</li>)}</ul>}
       </div>
     </li>)}
@@ -159,7 +166,7 @@ function Immersive({ content, basePath, demo, preview, detailLinks = true }: Vie
   return <div className="im-shell" data-folioverse-immersive data-palette={settings.palette} data-motion={settings.motion} data-im-embedded={embedded || undefined}>
     <header className="im-top">
       <div className="im-wrap im-top-inner">
-        <a className="im-wordmark" href="#im-opening"><span className="im-mark" aria-hidden="true" />{identity.name}</a>
+        <a className="im-wordmark" href="#im-opening"><span className="im-mark" aria-hidden="true" /><span>{identity.name}</span></a>
         <nav className="im-nav" aria-label="Portfolio sections">
           {navigation.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}
         </nav>
@@ -172,8 +179,9 @@ function Immersive({ content, basePath, demo, preview, detailLinks = true }: Vie
         <div className="im-wrap im-opening">
           <div className="im-intro">
             {demo && <p className="im-kicker im-opening-label"><span />Sample portfolio · fictional content</p>}
-            <h1>{identity.name}</h1>
+            <h1 data-long-name={needsCompactName(identity.name) || undefined}>{identity.name}</h1>
             <p className="im-role">{identity.role}</p>
+            <SocialLinks links={links} interactive={detailLinks} />
             {identity.positioning && <p className="im-positioning">{identity.positioning}</p>}
             {identity.introduction && <p className="im-bio">{identity.introduction}</p>}
             <div className="im-actions">
@@ -249,8 +257,9 @@ function Recruiter({ content, basePath, demo, preview, detailLinks = true }: Vie
         <header className="rv-hero" id="im-recruiter-opening">
           <div className="rv-hero-copy">
             {demo && <p className="rv-demo">Sample portfolio · fictional content</p>}
-            <h1>{identity.name}</h1>
+            <h1 data-long-name={needsCompactName(identity.name) || undefined}>{identity.name}</h1>
             <p className="rv-role">{identity.role}</p>
+            <SocialLinks links={links} interactive={detailLinks} />
             {bio && <p className="rv-intro">{bio}</p>}
             <div className="rv-actions">
               <a className="rv-button" href="#resume">View résumé <Icon name="down" /></a>
@@ -270,10 +279,7 @@ function Recruiter({ content, basePath, demo, preview, detailLinks = true }: Vie
               <h2>Experience</h2>
               <ol className="rv-experience">
                 {experiences.map((record) => <li key={record.id}>
-                  <div className="rv-role-line">
-                    <div><h3>{record.role}</h3><p>{record.organisation}</p></div>
-                    {record.dates && <p className="rv-date">{record.dates}</p>}
-                  </div>
+                  <ExperienceHeading record={record} />
                   {record.contributions.length > 0 && <ul>{record.contributions.map((line, index) => <li key={index}>{line}</li>)}</ul>}
                 </li>)}
               </ol>
@@ -286,6 +292,7 @@ function Recruiter({ content, basePath, demo, preview, detailLinks = true }: Vie
                   <h3><MainLink href={projectHref(basePath, project.slug, 'recruiter', demo)} project={project} enabled={detailLinks} /></h3>
                   {project.summary && <p>{project.summary}</p>}
                   {project.technologies.length > 0 && <ul aria-label="Technologies">{project.technologies.map((technology, index) => <li key={index}>{technology}</li>)}</ul>}
+                  {detailLinks && <ProjectLinks project={project} />}
                 </div>
               </article>)}</div>
             </section>}

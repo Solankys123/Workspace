@@ -11,6 +11,7 @@ export const editorSections = [
   ["projects", "Projects"],
   ["experience", "Experience"],
   ["about", "About"],
+  ["social", "Social links"],
   ["contact", "Contact"],
   ["layout", "Layout"],
   ["assets", "Assets"],
@@ -123,7 +124,7 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
     {projects.map((project, index) => (
       <EditorCard key={project.id} title={project.title || `Project ${index + 1}`} onRemove={() => setField("projects", removeAt(projects, index))}>
         <div className="fv-editor-inputs">
-          <Field label="Project title" value={project.title} onChange={(title) => update(project.id, { title })} maxLength={100} />
+          <Field label="Project title" value={project.title} onChange={(title) => update(project.id, { title })} maxLength={110} />
           <label className="fv-field"><span>Case study URL slug</span><input value={project.slug} onChange={(event) => update(project.id, { slug: event.target.value })} onBlur={(event) => update(project.id, { slug: normalizeSlug(event.target.value) })} maxLength={32} autoCapitalize="none" spellCheck={false} /></label>
           <Field label="Project summary" value={project.summary} onChange={(summary) => update(project.id, { summary })} maxLength={360} multiline />
           <Field label="Project role" value={project.role} onChange={(role) => update(project.id, { role })} maxLength={100} />
@@ -140,8 +141,11 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
             </div>)}
             <Add disabled={(project.workflow?.length ?? 0) >= 6} onClick={() => update(project.id, (item) => ({ workflow: [...(item.workflow ?? []), { title: "", description: "" }] }))}>Add workflow stage</Add>
           </fieldset>
-          <Field label="Live project URL" value={project.liveUrl} onChange={(liveUrl) => update(project.id, { liveUrl })} maxLength={400} type="url" />
-          <Field label="Source URL" value={project.sourceUrl} onChange={(sourceUrl) => update(project.id, { sourceUrl })} maxLength={400} type="url" />
+          <fieldset className="fv-project-workflow">
+            <legend>Project links</legend>
+            <Field label="Project or source URL" value={project.sourceUrl} onChange={(sourceUrl) => update(project.id, { sourceUrl })} maxLength={400} type="url" hint="A repository, project page, or other reference." />
+            <Field label="Live demo URL" value={project.liveUrl} onChange={(liveUrl) => update(project.id, { liveUrl })} maxLength={400} type="url" hint="Optional. Use a link visitors can open to try the project." />
+          </fieldset>
           <Check checked={project.featured} onChange={(featured) => {
             if (featured && projects.filter((item) => item.featured).length >= 3) {
               setFeatureError("Up to three projects can be featured. Unfeature a project first.");
@@ -227,16 +231,30 @@ function Contact({ draft, setField }: { draft: PortfolioContent; setField: SetFi
   return <>
     <Field label="Email address" value={contact.email} onChange={(email) => setField("contact", { ...contact, email })} maxLength={254} type="email" />
     <Check checked={contact.showEmail} onChange={(showEmail) => setField("contact", { ...contact, showEmail })}>Show my email address publicly</Check>
-    <h3>Public links</h3>
+  </>;
+}
+
+function Social({ draft, setField }: { draft: PortfolioContent; setField: SetField }) {
+  const { contact } = draft;
+  const updateLinks = (change: (links: typeof contact.links) => typeof contact.links) =>
+    setField("contact", (previous) => ({ ...previous, links: change(previous.links) }));
+  const add = (label: string) => updateLinks((links) => [...links, { label, url: "" }]);
+  const full = contact.links.length >= 8;
+  return <>
+    <p className="fv-hint">These links appear near the top of your published portfolio and in Recruiter View while Contact is visible in Layout.</p>
     {contact.links.map((link, index) => (
-      <EditorCard key={index} title={link.label || `Link ${index + 1}`} onRemove={() => setField("contact", { ...contact, links: removeAt(contact.links, index) })}>
+      <EditorCard key={index} title={link.label || `Link ${index + 1}`} onRemove={() => updateLinks((links) => removeAt(links, index))}>
         <div className="fv-editor-inputs">
-          <Field label="Link label" value={link.label} onChange={(label) => setField("contact", { ...contact, links: replaceAt(contact.links, index, { ...link, label }) })} maxLength={60} />
-          <Field label="Link URL" value={link.url} onChange={(url) => setField("contact", { ...contact, links: replaceAt(contact.links, index, { ...link, url }) })} maxLength={400} type="url" />
+          <Field label="Link label" value={link.label} onChange={(label) => updateLinks((links) => replaceAt(links, index, { ...links[index], label }))} maxLength={60} />
+          <Field label="Link URL" value={link.url} onChange={(url) => updateLinks((links) => replaceAt(links, index, { ...links[index], url }))} maxLength={400} type="url" />
         </div>
       </EditorCard>
     ))}
-    <Add onClick={() => setField("contact", { ...contact, links: [...contact.links, { label: "", url: "" }] })} disabled={contact.links.length >= 8}>Add link</Add>
+    <div className="fv-actions">
+      <Add onClick={() => add("LinkedIn")} disabled={full}>Add LinkedIn</Add>
+      <Add onClick={() => add("GitHub")} disabled={full}>Add GitHub</Add>
+      <Add onClick={() => add("")} disabled={full}>Add other link</Add>
+    </div>
   </>;
 }
 
@@ -282,6 +300,7 @@ export function ContentEditor({ section, draft, setField, media }: { section: Ex
     case "projects": return <Projects draft={draft} setField={setField} media={media} />;
     case "experience": return <Experience draft={draft} setField={setField} />;
     case "about": return <About draft={draft} setField={setField} />;
+    case "social": return <Social draft={draft} setField={setField} />;
     case "contact": return <Contact draft={draft} setField={setField} />;
     case "layout": return <Layout draft={draft} setField={setField} />;
   }

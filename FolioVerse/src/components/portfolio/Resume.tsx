@@ -1,6 +1,6 @@
 import type { PortfolioContent } from '../../shared/schema';
 import { resumeDownloadUrl } from '../../shared/resume';
-import { ExternalLink, safeExternal } from './Portfolio';
+import { ExternalLink, publicSocialLinks } from './Links';
 import { Icon } from './Icons';
 import { credentialContent } from './immersive/presentation';
 import '../../styles/resume.css';
@@ -16,7 +16,7 @@ export function Resume({ content, basePath, backHref = basePath, demo = false }:
   const visible = (key: string) => content.sections.some((section) => section.key === key && section.visible);
   const summary = identity.introduction || identity.positioning;
   const email = visible('contact') && contact.showEmail ? contact.email : '';
-  const links = visible('contact') ? contact.links.filter(({ label, url }) => label && safeExternal(url)) : [];
+  const links = publicSocialLinks(content);
 
   return <div className="pf-resume-shell">
     {demo && <div className="pf-case-demo"><div className="wrap">Sample portfolio · fictional content</div></div>}

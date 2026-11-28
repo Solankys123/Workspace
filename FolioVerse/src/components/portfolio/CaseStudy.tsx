@@ -1,5 +1,6 @@
 import type { PortfolioContent } from '../../shared/schema';
-import { ExternalLink, ProjectImage } from './Portfolio';
+import { ProjectImage } from './Portfolio';
+import { ProjectLinks } from './Links';
 import { Icon } from './Icons';
 import { Workflow } from './immersive/Workflow';
 import { projectHref, viewHref, type PortfolioView } from './immersive/presentation';
@@ -32,16 +33,13 @@ export function CaseStudy({ project, next, basePath, demo = false, immersive = f
               {project.dates && <div><dt>When</dt><dd>{project.dates}</dd></div>}
               {project.technologies.length > 0 && <div><dt>Technologies</dt><dd>{project.technologies.join(' · ')}</dd></div>}
             </dl>}
-          {(project.liveUrl || project.sourceUrl) && <div className="pf-case-links">
-            <ExternalLink className="fv-button fv-button-dark" url={project.liveUrl}>Live project</ExternalLink>
-            <ExternalLink className="fv-button fv-button-outline" url={project.sourceUrl}>Source code</ExternalLink>
-          </div>}
+          <ProjectLinks project={project} className="pf-case-links" />
         </header>
         {hero ? <figure className="pf-case-hero-image">
           <ProjectImage media={hero} eager />
           {hero.alt && <figcaption>{hero.alt}</figcaption>}
         </figure> :
-          <div className="pf-case-type" aria-hidden="true"><span>{project.title}</span><Icon name="star" /></div>}
+          <div className="pf-case-type" aria-hidden="true"><Icon name="star" /></div>}
         {details.length > 0 && <div className="pf-case-narrative">
           {details.map(([title, body]) => <section key={title}><h2>{title}</h2><p>{body}</p></section>)}
         </div>}

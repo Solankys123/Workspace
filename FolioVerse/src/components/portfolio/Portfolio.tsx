@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { PortfolioContent } from '../../shared/schema';
 import { Icon } from './Icons';
+import { ExternalLink, ProjectLinks, publicSocialLinks, safeExternal, SocialLinks } from './Links';
+import { ExperienceHeading } from './ExperienceHeading';
 import { portfolioNavigation, ResumeSection } from './ResumeSection';
 import { credentialContent } from './immersive/presentation';
 import '../../styles/classic.css';
@@ -31,26 +33,12 @@ export function ProjectImage({ media, eager = false, compact = false }: { media:
   );
 }
 
-export function safeExternal(url: string) {
-  if (!url) return undefined;
-  try {
-    const parsed = new URL(url);
-    return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && !parsed.username && !parsed.password ? parsed.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export function ExternalLink({ url, children, className }: { url: string; children: ReactNode; className?: string }) {
-  const href = safeExternal(url);
-  return href ? <a className={className} href={href} target="_blank" rel="noopener noreferrer">{children}<Icon name="arrow" /></a> : null;
-}
-
 function initials(name: string) {
   return name.trim().split(/\s+/u).filter(Boolean).slice(0, 2).map((part) => [...part][0]).join('').toLocaleUpperCase() || 'FV';
 }
 
-function WorkCard({ project, basePath, preview, detailLinks, featured }: { project: Project; basePath: string; preview: boolean; detailLinks: boolean; featured?: boolean }) {
+function WorkCard({ project, basePath, detailLinks, featured }: { project: Project; basePath: string; detailLinks: boolean; featured?: boolean }) {
+  const hasLinks = detailLinks && (safeExternal(project.liveUrl) || safeExternal(project.sourceUrl));
   return (
     <article className={'pf-work-card' + (featured ? ' pf-work-card-large' : '')}>
       {!detailLinks ?
@@ -58,36 +46,33 @@ function WorkCard({ project, basePath, preview, detailLinks, featured }: { proje
           <WorkCardContents project={project} featured={featured} />
         </div> :
         <a href={basePath + '/projects/' + encodeURIComponent(project.slug)} className="pf-project-link" aria-label={'Read the ' + project.title + ' case study'}>
-          <WorkCardContents project={project} featured={featured} />
+          <WorkCardContents project={project} featured={featured} linked />
         </a>
       }
-      {(project.technologies.length > 0 || safeExternal(project.liveUrl) || safeExternal(project.sourceUrl)) && (
+      {(project.technologies.length > 0 || hasLinks) && (
         <div className="pf-project-extra">
           {project.technologies.length > 0 && <ul className="pf-tags" aria-label="Technologies">{project.technologies.map((item, index) => <li key={index}>{item}</li>)}</ul>}
-          {!preview && <div className="pf-project-links"><ExternalLink url={project.liveUrl}>Live project</ExternalLink><ExternalLink url={project.sourceUrl}>Source</ExternalLink></div>}
+          {hasLinks && <ProjectLinks project={project} />}
         </div>
       )}
     </article>
   );
 }
 
-function WorkCardContents({ project, featured }: { project: Project; featured?: boolean }) {
+function WorkCardContents({ project, featured, linked }: { project: Project; featured?: boolean; linked?: boolean }) {
   return (
     <>
       <div className="pf-project-frame">
         {project.images[0] ? <ProjectImage media={project.images[0]} compact={!featured} /> :
-          <div className="pf-project-fallback">
+          <div className="pf-project-fallback" aria-hidden="true">
             <Icon name="star" />
-            <span>{project.title || 'Untitled project'}</span>
           </div>}
       </div>
       <div className="pf-project-info">
-        <div>
-          {(project.role || project.dates) && <p className="fv-eyebrow">{[project.role, project.dates].filter(Boolean).join(' · ')}</p>}
-          <h3>{project.title || 'Untitled project'}</h3>
-          {project.summary && <p>{project.summary}</p>}
-        </div>
-        <span className="pf-project-arrow" aria-hidden="true"><Icon name="arrow" /></span>
+        {(project.role || project.dates) && <p className="fv-eyebrow">{[project.role, project.dates].filter(Boolean).join(' · ')}</p>}
+        <h3>{project.title || 'Untitled project'}</h3>
+        {project.summary && <p>{project.summary}</p>}
+        {linked && <span className="pf-project-cue" aria-hidden="true">Read case study <Icon name="arrow" /></span>}
       </div>
     </>
   );
@@ -102,9 +87,12 @@ function ArchiveProject({ project, basePath, detailLinks }: { project: Project; 
     </div>
     {detailLinks && <Icon name="arrow" />}
   </>;
-  return <li>{detailLinks
-    ? <a href={basePath + '/projects/' + encodeURIComponent(project.slug)} aria-label={'Read the ' + project.title + ' case study'}>{contents}</a>
-    : <div>{contents}</div>}</li>;
+  return <li>
+    {detailLinks
+      ? <a href={basePath + '/projects/' + encodeURIComponent(project.slug)} aria-label={'Read the ' + project.title + ' case study'}>{contents}</a>
+      : <div className="pf-archive-preview">{contents}</div>}
+    {detailLinks && <ProjectLinks project={project} className="pf-archive-outbound" />}
+  </li>;
 }
 
 function About({ content, id, preview }: { content: PortfolioContent; id: string; preview: boolean }) {
@@ -163,7 +151,7 @@ export default function Portfolio({
   const { identity, contact, projects, experiences, capabilities, education, certifications = [] } = content;
   const name = identity.name || 'Your name';
   const email = contact.showEmail && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u.test(contact.email) ? contact.email : '';
-  const links = contact.links.filter((link) => link.label && safeExternal(link.url));
+  const links = publicSocialLinks(content);
   const hasContent: Record<Section, boolean> = {
     work: projects.length > 0,
     experience: experiences.length > 0,
@@ -195,13 +183,13 @@ export default function Portfolio({
           <nav className="pf-main-nav" aria-label="Portfolio" data-section-nav={preview ? undefined : ''}>
             {navigation.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}
           </nav>
-          {viewPicker}
           <details className="public-menu pf-mobile-menu">
             <summary aria-label="Portfolio menu"><Icon name="menu" className="menu-open-icon" /><Icon name="close" className="menu-close-icon" /></summary>
             <nav aria-label="Mobile portfolio">
               {navigation.map(({ label, href }) => <a key={href} href={href}>{label} <Icon name="arrow" /></a>)}
             </nav>
           </details>
+          {viewPicker}
         </div>
       </header>
 
@@ -212,6 +200,7 @@ export default function Portfolio({
               <p className="fv-eyebrow pf-hero-owner"><span></span>{name}</p>
               <h1>{identity.positioning || name}</h1>
               {identity.role && <p className="pf-role">{identity.role}</p>}
+              <SocialLinks links={links} interactive={detailLinks} />
               {identity.introduction && <p className="pf-intro">{identity.introduction}</p>}
               <div className="pf-hero-actions">
                 {topSection && <a className="fv-button fv-button-dark" href={'#' + anchor(topSection)}>{topSection === 'work' ? 'View selected work' : label[topSection]} <Icon name="down" /></a>}
@@ -245,7 +234,7 @@ export default function Portfolio({
               <div className="pf-wrap pf-section-wrap">
                 <h2 className="pf-section-title">Selected work</h2>
                 <div className="pf-work-grid" data-entrance="">
-                  {featured.map((project, position) => <WorkCard key={project.id} project={project} basePath={basePath} preview={preview} detailLinks={detailLinks} featured={position === 0} />)}
+                  {featured.map((project, position) => <WorkCard key={project.id} project={project} basePath={basePath} detailLinks={detailLinks} featured={position === 0} />)}
                 </div>
                 {archive.length > 0 && <div className="pf-archive">
                   <h3>Project archive</h3>
@@ -259,8 +248,7 @@ export default function Portfolio({
               <h2 className="pf-section-title">Experience</h2>
               <div className="pf-records" data-entrance="">{experiences.map((record) => (
                 <article key={record.id}>
-                  <div className="pf-record-top"><h3>{record.role}</h3>{record.dates && <p>{record.dates}</p>}</div>
-                  <p className="pf-record-organisation">{record.organisation}</p>
+                  <ExperienceHeading record={record} />
                   {record.contributions.length > 0 && <ul>{record.contributions.map((item, i) => <li key={i}>{item}</li>)}</ul>}
                 </article>
               ))}</div>
