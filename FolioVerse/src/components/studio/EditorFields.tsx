@@ -88,18 +88,20 @@ export function EditorCard({
   title,
   children,
   onRemove,
+  initiallyOpen = true,
 }: {
   title: string;
   children: ReactNode;
   onRemove?: () => void;
+  initiallyOpen?: boolean;
 }) {
   return (
-    <details className="fv-editor-card" open>
+    <details className="fv-editor-card" open={initiallyOpen}>
       <summary><span>{title}</span><span className="fv-details-icon" aria-hidden="true"></span></summary>
       <div className="fv-editor-card-body">
         {children}
         {onRemove && (
-          <button className="fv-text-button fv-remove" type="button" onClick={onRemove}>
+          <button className="fv-text-button fv-remove" type="button" onClick={() => { if (window.confirm(`Remove ${title} from your draft?`)) onRemove(); }}>
             Remove {title}
           </button>
         )}
