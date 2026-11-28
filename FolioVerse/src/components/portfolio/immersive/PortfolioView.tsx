@@ -160,7 +160,7 @@ function Immersive({ content, basePath, demo, preview, detailLinks = true }: Vie
   const { chapters, email, links, skills, certifications } = visibleChapters(content);
   const visible = (key: Section) => chapters.some((section) => key === section.key);
   const navigation = portfolioNavigation('#im-opening', (key) => '#im-' + key, visible);
-  const projects = [...content.projects.filter(({ featured }) => featured), ...content.projects.filter(({ featured }) => !featured)];
+  const projects = content.projects;
   const embedded = preview && !detailLinks;
   const Main = embedded ? 'div' : 'main';
 
