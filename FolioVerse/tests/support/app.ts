@@ -99,11 +99,18 @@ export class TestApp {
     this.child = undefined;
     if (!child?.pid || child.exitCode !== null || child.signalCode !== null) return;
     const closed = once(child, 'close');
-    this.signal(child, 'SIGTERM');
+    if (process.platform === 'win32') {
+      // Wrangler launches workerd descendants; stopping only Node leaves SQLite handles open.
+      const killed = spawnSync('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, encoding: 'utf8' });
+      if (killed.status !== 0 && child.exitCode === null) this.signal(child, 'SIGTERM');
+    } else {
+      this.signal(child, 'SIGTERM');
+    }
     const escalation = setTimeout(() => this.signal(child, 'SIGKILL'), 5_000);
     escalation.unref();
     try {
       await closed;
+      if (process.platform === 'win32') await delay(500);
     } finally {
       clearTimeout(escalation);
     }
@@ -126,7 +133,7 @@ export const test = base.extend<{ app: TestApp }>({
       await use(app);
     } finally {
       await app.stop();
-      await rm(directory, { recursive: true, force: true });
+      await rm(directory, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 });
     }
   },
   baseURL: async ({ app }, use) => {
