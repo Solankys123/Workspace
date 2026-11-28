@@ -125,10 +125,10 @@ test('concurrent slug claims are unique and the pilot cap holds at 100 profiles'
 test('parallel media uploads and draft/delete races preserve the asset quota and references', async ({ app, request }) => {
   await create(request, app.origin, 'quota-race');
   const { csrfToken } = await session(request);
-  const attempts = await Promise.all(Array.from({ length: 9 }, () => newUpload(request, app.origin, csrfToken)));
-  expect(attempts.map((response) => response.status()).sort()).toEqual([...Array(8).fill(201), 409]);
+  const attempts = await Promise.all(Array.from({ length: 31 }, () => newUpload(request, app.origin, csrfToken)));
+  expect(attempts.map((response) => response.status()).sort()).toEqual([...Array(30).fill(201), 409]);
   const initial = await state(request);
-  expect(initial.assets).toHaveLength(8);
+  expect(initial.assets).toHaveLength(30);
   const logo = await request.post(`${OWNER}/assets?kind=logo`, {
     headers: { ...originHeaders(app.origin, csrfToken), 'Content-Type': 'image/webp' }, data: greenWebp,
   });
