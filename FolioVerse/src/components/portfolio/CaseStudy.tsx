@@ -50,7 +50,7 @@ export function CaseStudy({ project, next, basePath, demo = false, immersive = f
         <Workflow steps={project.workflow} />
         {gallery.length > 0 && <section className="pf-case-gallery">
           <h2>Project gallery</h2>
-          <div className="pf-case-gallery-grid">{gallery.map((media, i) => <figure key={i}><a className="pf-case-media-link" href={media.assetId.startsWith("/demo/") ? media.assetId : `/media/${encodeURIComponent(media.assetId)}`} target="_blank" rel="noopener noreferrer" aria-label={`Open full-size gallery image ${i+1}`}><ProjectImage media={media} /></a>{media.alt && <figcaption>{media.alt}</figcaption>}</figure>)}</div>
+          <div className="pf-case-gallery-grid">{gallery.map((media, i) => <figure key={i}><a className="pf-case-media-link" data-gallery-image="" href={media.assetId.startsWith("/demo/") ? media.assetId : `/media/${encodeURIComponent(media.assetId)}`} target="_blank" rel="noopener noreferrer" aria-label={`Open full-size gallery image ${i+1}`}><ProjectImage media={media} /></a>{media.alt && <figcaption>{media.alt}</figcaption>}</figure>)}</div>
         </section>}
         {next && <a className="pf-case-next" href={projectHref(basePath, next.slug, view, demo)}>
           <span><span className="fv-eyebrow">Next project</span><strong>{next.title}</strong></span><Icon name="arrow" />
