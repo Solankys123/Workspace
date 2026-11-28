@@ -54,7 +54,7 @@ export function ProjectLinks({ project, className = '' }: { project: Project; cl
   const demoUrl = safeExternal(project.liveUrl);
   if (!projectUrl && !demoUrl) return null;
   return <div className={'pf-outbound' + (className ? ' ' + className : '')}>
-    <ExternalLink className="pf-outbound-demo" url={demoUrl ?? ''}>Live demo</ExternalLink>
-    <ExternalLink url={projectUrl ?? ''}>Project link</ExternalLink>
+    <ExternalLink className="pf-outbound-demo" url={demoUrl ?? ''}><Icon name="link" /> Live demo</ExternalLink>
+    <ExternalLink url={projectUrl ?? ''}><Icon name={projectUrl && socialIcon(projectUrl) === "github" ? "github" : "link"} />{projectUrl && socialIcon(projectUrl) === "github" ? "GitHub / Source code" : "Project / Source link"}</ExternalLink>
   </div>;
 }
