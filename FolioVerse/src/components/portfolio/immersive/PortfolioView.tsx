@@ -5,6 +5,7 @@ import { portfolioNavigation, ResumeSection } from '../ResumeSection';
 import { ExternalLink, ProjectLinks, publicSocialLinks, SocialLinks } from '../Links';
 import { ExperienceHeading } from '../ExperienceHeading';
 import Portfolio, { ProjectImage } from '../Portfolio';
+import { UltraPortfolio } from '../UltraPortfolio';
 import { chapterNames, credentialContent, projectHref, viewHref, views, type PortfolioView as View } from './presentation';
 import { Workflow } from './Workflow';
 import '../../../styles/recruiter.css';
@@ -319,6 +320,7 @@ function Recruiter({ content, basePath, demo, preview, detailLinks = true }: Vie
 export default function PortfolioView(props: ViewProps) {
   if (props.view === 'immersive') return <Immersive {...props} />;
   if (props.view === 'recruiter') return <Recruiter {...props} />;
+  if (props.view !== 'classic') return <UltraPortfolio {...props} />;
   const { content, basePath, demo, preview, detailLinks = !preview } = props;
   return <Portfolio { ...{ content, basePath, demo, preview, detailLinks } } standalone={preview && detailLinks}
     viewPicker={detailLinks && <ViewPicker basePath={basePath} view="classic" demo={demo} preview={preview} />} />;
