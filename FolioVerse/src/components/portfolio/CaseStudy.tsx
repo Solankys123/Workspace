@@ -1,4 +1,5 @@
-import type { PortfolioContent } from '../../shared/schema';
+import type { CSSProperties } from 'react';
+import type { PortfolioContent, PresentationSettings } from '../../shared/schema';
 import { ProjectImage } from './Portfolio';
 import { ProjectLinks } from './Links';
 import { Icon } from './Icons';
@@ -6,11 +7,14 @@ import { Workflow } from './immersive/Workflow';
 import { projectHref, viewHref, type PortfolioView } from './immersive/presentation';
 import '../../styles/immersive.css';
 import '../../styles/case-study.css';
+import '../../styles/ultra.css';
 
 type Project = PortfolioContent['projects'][number];
 
-export function CaseStudy({ project, next, basePath, demo = false, immersive = false, view = immersive ? 'immersive' : 'classic' }: { project: Project; next?: Project; basePath: string; demo?: boolean; immersive?: boolean; view?: PortfolioView }) {
+export function CaseStudy({ project, next, basePath, demo = false, immersive = false, view = immersive ? 'immersive' : 'classic', presentation }: { project: Project; next?: Project; basePath: string; demo?: boolean; immersive?: boolean; view?: PortfolioView; presentation?: PresentationSettings }) {
   const [hero, ...gallery] = project.images;
+  const ultra = view !== 'classic' && view !== 'immersive' && view !== 'recruiter';
+  const custom = presentation?.custom;
   const details = [
     ['The problem', project.problem],
     ['My contribution', project.contribution],
@@ -20,7 +24,7 @@ export function CaseStudy({ project, next, basePath, demo = false, immersive = f
   ].filter(([, body]) => body);
 
   return (
-    <div className={'pf-case' + (view === 'immersive' ? ' im-case' : view === 'classic' ? ' pf-case-classic' : '')}>
+    <div className={'pf-case' + (view === 'immersive' ? ' im-case' : ultra ? ' ultra-case' : ' pf-case-classic')} data-ultra-theme={ultra ? view : undefined} data-ultra-font={ultra ? custom?.font : undefined} style={ultra ? { '--ultra-user-accent': custom?.accent } as CSSProperties : undefined}>
       {demo && <div className="pf-case-demo"><div className="wrap">Sample portfolio · fictional content</div></div>}
       <header className="wrap pf-case-bar"><a className="fv-text-link" href={view === 'classic' ? basePath : viewHref(basePath, view, demo)}><Icon name="left" /> Back to portfolio</a></header>
       <main className="wrap pf-case-main" id="main-content">
@@ -52,7 +56,7 @@ export function CaseStudy({ project, next, basePath, demo = false, immersive = f
           <span><span className="fv-eyebrow">Next project</span><strong>{next.title}</strong></span><Icon name="arrow" />
         </a>}
       </main>
-      <dialog id="fv-gallery-dialog" aria-label="Full-screen project image"><button type="button" data-gallery-close>Close ×</button><img alt="" data-gallery-full/><div className="fv-gallery-controls"><button type="button" data-gallery-prev>Previous</button><button type="button" data-gallery-zoom>Zoom</button><button type="button" data-gallery-next>Next</button></div></dialog><DetailFooter />
+      {hero && <dialog id="fv-gallery-dialog" aria-label="Full-screen project image"><button type="button" data-gallery-close>Close ×</button><img alt="" data-gallery-full/><div className="fv-gallery-controls"><button type="button" data-gallery-prev>Previous</button><button type="button" data-gallery-zoom>Zoom</button><button type="button" data-gallery-next>Next</button></div></dialog>}<DetailFooter />
     </div>
   );
 }
