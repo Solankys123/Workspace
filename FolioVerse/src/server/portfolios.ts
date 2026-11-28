@@ -159,7 +159,7 @@ export async function getOwnerPortfolio(owner: OwnerSession) {
 function manifest(content: PortfolioContent) {
   const references = assetReferences(content);
   if (references.filter(({ kind }) => kind === "image").length >= mediaLimits.image.count) {
-    throw new ApiError(422, "Use up to seven images in your portfolio to keep a slot for replacements.");
+    throw new ApiError(422, `Use up to ${mediaLimits.image.count - 1} images in your portfolio to keep a slot for replacements.`);
   }
   return {
     ids: JSON.stringify(references.map(({ id }) => id)),
