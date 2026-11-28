@@ -3,7 +3,7 @@ type Page={getTextContent:()=>Promise<{items:unknown[]}>;getViewport:(o:{scale:n
 type PDF={numPages:number;getPage:(n:number)=>Promise<Page>;destroy:()=>Promise<void>};
 type OCR={recognize:(canvas:HTMLCanvasElement)=>Promise<{data:{text:string}}>;terminate:()=>Promise<void>};
 const root="/resume-tools/";
-function script(src:string){return new Promise<void>((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.onload=()=>resolve();s.onerror=()=>reject(new Error("OCR assets unavailable. Run the résumé tools setup."));document.head.append(s);});}
+function script(src:string){return new Promise<void>((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.onload=()=>resolve();s.onerror=()=>reject(new Error("OCR assets unavailable. Run the résumé tools setup."));document.head.appendChild(s);});}
 function lines(items:unknown[]){
  const rows:{y:number;items:TextItem[]}[]=[];
  for(const raw of items){const t=raw as TextItem;if(typeof t.str!=="string"||!t.str.trim()||!t.transform)continue;const y=t.transform[5];let row=rows.find(r=>Math.abs(r.y-y)<=Math.max(2,Math.min(4,t.height*.3)));if(!row){row={y,items:[]};rows.push(row);}row.items.push(t);}
@@ -22,7 +22,7 @@ export async function extractPDF(file:File,progress:(s:string)=>void,allowOCR:bo
    const fail=()=>{done();reject(new Error("PDF tools unavailable. Run npm run resume:setup, then restart the server."));};
    const timeout=window.setTimeout(fail,15000);
    window.addEventListener("fv-pdf-ready",ready);
-   tag.onerror=fail;tag.src=root+"pdf-loader.mjs?load="+Date.now();document.head.append(tag);
+   tag.onerror=fail;tag.src=root+"pdf-loader.mjs?load="+Date.now();document.head.appendChild(tag);
  });
  lib.GlobalWorkerOptions.workerSrc=root+"pdf.worker.min.mjs";
  const task=lib.getDocument({data,isEvalSupported:false,cMapUrl:root+"cmaps/",cMapPacked:true,standardFontDataUrl:root+"standard_fonts/",wasmUrl:root+"wasm/",useSystemFonts:true});
