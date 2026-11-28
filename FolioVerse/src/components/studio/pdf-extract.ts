@@ -14,8 +14,16 @@ function lines(items:unknown[]){
 export async function extractPDF(file:File,progress:(s:string)=>void,allowOCR:boolean){
  if(file.size>10*1024*1024)throw Error("Choose a PDF smaller than 10 MiB.");
  const data=new Uint8Array(await file.arrayBuffer());if(!new TextDecoder().decode(data.slice(0,5)).startsWith("%PDF-"))throw Error("Choose a valid PDF file.");
- const moduleUrl=root+"pdf.min.mjs";
- const lib=await import(/* @vite-ignore */ moduleUrl) as {GlobalWorkerOptions:{workerSrc:string};getDocument:(o:Record<string,unknown>)=>{promise:Promise<PDF>;destroy:()=>Promise<void>}};
+ type PDFLibrary={GlobalWorkerOptions:{workerSrc:string};getDocument:(o:Record<string,unknown>)=>{promise:Promise<PDF>;destroy:()=>Promise<void>}};
+ const lib=await new Promise<PDFLibrary>((resolve,reject)=>{
+   const tag=document.createElement("script");tag.type="module";
+   const done=()=>{window.removeEventListener("fv-pdf-ready",ready);clearTimeout(timeout);tag.remove();};
+   const ready=(e:Event)=>{done();resolve((e as CustomEvent<PDFLibrary>).detail);};
+   const fail=()=>{done();reject(new Error("PDF tools unavailable. Run npm run resume:setup, then restart the server."));};
+   const timeout=window.setTimeout(fail,15000);
+   window.addEventListener("fv-pdf-ready",ready);
+   tag.onerror=fail;tag.src=root+"pdf-loader.mjs?load="+Date.now();document.head.append(tag);
+ });
  lib.GlobalWorkerOptions.workerSrc=root+"pdf.worker.min.mjs";
  const task=lib.getDocument({data,isEvalSupported:false,cMapUrl:root+"cmaps/",cMapPacked:true,standardFontDataUrl:root+"standard_fonts/",wasmUrl:root+"wasm/",useSystemFonts:true});
  let worker:OCR|undefined;const output:string[]=[];const skipped:number[]=[];
