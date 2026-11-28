@@ -307,43 +307,14 @@ div.pf-project-link .pf-project-arrow { display: none; }
 .pf-detail-footer { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 30px; padding-block: 8px 25px; }
 .pf-detail-footer .fv-text-link { font-size: .83rem; }
 
-.pf-resume { width: min(calc(100% - 2 * var(--gutter)), 840px); margin-inline: auto; padding-block: clamp(30px, 5vw, 70px); overflow-wrap: anywhere; }
-.pf-resume > header { padding-bottom: 16px; border-bottom: 1px solid #aebaa2; }
-.pf-resume-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.pf-resume h1 { margin: 0; font-size: clamp(2.75rem, 7vw, 6.2rem); line-height: .92; letter-spacing: -.082em; }
-.pf-resume p { margin: 6px 0 0; line-height: 1.5; }
-.pf-resume-role { font-size: clamp(1.13rem, 2.5vw, 1.52rem); font-weight: 800; letter-spacing: -.03em; }
-.pf-resume-contact { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 14px; margin-top: 9px; }
-.pf-resume-contact a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; text-underline-offset: 4px; }
-.pf-resume-contact svg { width: 16px; height: 16px; }
-.pf-resume > section { margin-block: 25px; }
-.pf-resume h2 { margin: 0 0 14px; font-size: 1.55rem; line-height: 1.05; letter-spacing: -.045em; }
-.pf-resume h3 { margin: 0; font-size: 1.1rem; line-height: 1.2; }
-.pf-resume h3 > a { text-underline-offset: 3px; }
-.pf-resume article { margin-block: 11px 18px; }
-.pf-resume-dates { color: var(--muted); font-size: .82rem; font-weight: 750; }
-.pf-resume article ul { padding-inline-start: 23px; }
-
 @media (max-width: 640px) {
   .pf-case-gallery-grid { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 350px) {
-  .pf-resume-bar .fv-button { padding-inline: 9px; }
 }
 
 @media print {
   @page { margin: 14mm; }
   html, body { background: white; color: black; font-size: 10pt; }
-  .pf-resume { width: auto; padding: 0; }
-  .pf-resume-bar, .pf-case-demo, .pf-detail-footer, .skip-link { display: none; }
-  .pf-resume h1 { font-size: 27pt; }
-  .pf-resume h2 { font-size: 14pt; }
-  .pf-resume h3 { font-size: 11pt; }
-  .pf-resume-role { font-size: 13pt; }
-  .pf-resume-contact a { min-height: 0; }
-  .pf-resume-contact svg { display: none; }
-  .pf-resume article { break-inside: avoid; }
+  .pf-case-demo, .pf-detail-footer, .skip-link { display: none; }
 }
 
 .fv-resume-section {

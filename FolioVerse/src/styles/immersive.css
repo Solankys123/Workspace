@@ -170,32 +170,6 @@
 .im-shell[data-motion="off"] *, html[data-reduce-motion] .im-shell * { animation-duration: 0s !important; transition-duration: 0s !important; }
 @media (prefers-reduced-motion: reduce) { .im-shell * { animation-duration: 0s !important; transition-duration: 0s !important; } }
 
-.im-recruiter { --im-line: #c7cdd8; --im-text: #1a2334; --im-muted: #424d62; --im-accent: #453888; --im-light: #5147b8; --im-base: #f6f7f9; background: var(--im-base); color: var(--im-text); min-height: 100vh; }
-.im-recruiter-top { border-bottom: 1px solid var(--im-line); }
-.im-recruiter-top .im-wrap { min-height: 4.2rem; display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
-.im-recruiter-top .im-wrap > a { font-weight: 800; text-decoration: none; }
-.im-recruiter-main { max-width: 71rem; padding: clamp(2rem, 6vw, 5rem) 0; }
-.im-recruiter-opening { display: flex; justify-content: space-between; gap: 1rem; }
-.im-recruiter-opening img { object-fit: cover; border-radius: .3rem; max-width: 27%; max-height: 10rem; }
-.im-recruiter-opening h1 { margin: .1em 0; font-size: clamp(2.9rem, 6vw, 5.6rem); letter-spacing: -.065em; line-height: .98; }
-.im-recruiter-opening p:not(.im-kicker), .im-recruiter-section > p { max-width: 62ch; line-height: 1.65; color: var(--im-muted); }
-.im-recruiter-opening .im-recruiter-role { font-size: clamp(1.04rem, 2vw, 1.35rem); font-weight: 760; color: var(--im-text); margin: .8rem 0; }
-.im-recruiter-nav { display: flex; flex-wrap: wrap; gap: .6rem 1.35rem; align-items: center; margin: 1rem 0; padding: .4rem 0; border-block: 1px solid var(--im-line); }
-.im-recruiter-nav a { display: flex; align-items: center; min-height: 2.75rem; }
-.im-recruiter-section { border-bottom: 1px solid var(--im-line); padding: 1rem 0 2rem; margin: .7rem 0; }
-.im-recruiter-section h2 { font-size: clamp(1.75rem, 3.5vw, 2.7rem); letter-spacing: -.04em; }
-.im-recruiter-projects, .im-recruiter-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .8rem 1.7rem; }
-.im-recruiter-projects article, .im-recruiter-skills > div { border-top: 1px solid var(--im-line); }
-.im-recruiter-projects h3, .im-recruiter-skills h3 { font-size: 1rem; margin: .75rem 0 .35rem; }
-.im-recruiter-projects p, .im-recruiter-skills p { margin: .35rem 0; color: var(--im-muted); line-height: 1.6; }
-.im-recruiter .im-credentials { margin-top: 1.8rem; }
-.im-recruiter .im-timeline { padding-left: 0; }
-.im-recruiter .im-timeline::before, .im-recruiter .im-timeline::after, .im-recruiter .im-milestone-mark { display: none; }
-.im-recruiter .im-timeline h3 { font-size: 1.2rem; }
-.im-recruiter .im-view-picker a[aria-current] { color: #fff; }
-.im-recruiter .im-primary { color: #fff !important; }
-.im-recruiter .im-primary:hover { background: #3a318e; }
-
 @container (max-width: 58rem) {
   .im-nav { display: none; }
   .im-opening { padding-block: clamp(3rem, 8cqi, 6rem); }
@@ -223,11 +197,6 @@
 @container (max-width: 21rem) {
   .im-top-inner { flex-wrap: wrap; justify-content: space-between; padding-block: .25rem; }
   .im-wordmark { min-height: 1.9rem; }
-}
-@media (max-width: 34rem) {
-  .im-recruiter .im-timeline > li, .im-recruiter .im-timeline > li > div:not(.im-milestone-mark) { display: block; }
-  .im-recruiter-top .im-wrap { flex-wrap: wrap; padding-block: .45rem; }
-  .im-recruiter .im-view-picker a { padding-inline: .42rem; }
 }
 
 .im-case {
@@ -282,8 +251,4 @@ html:has(.im-shell[data-motion="off"]:not([data-im-embedded])), html:has(body > 
   .im-shell .im-nav { display: flex; flex: 1 0 100%; order: 3; flex-wrap: wrap; gap: 0 .9rem; border-top: 1px solid var(--im-line); }
   .im-shell .im-nav a { min-height: 2.45rem; }
   .im-shell [id] { scroll-margin-block-start: 8rem; }
-}
-@media (max-width: 64rem) {
-  .im-recruiter-top .im-wrap { flex-wrap: wrap; }
-  .im-recruiter-top .im-nav { display: flex; flex: 1 0 100%; order: 3; flex-wrap: wrap; gap: 0 .9rem; }
 }

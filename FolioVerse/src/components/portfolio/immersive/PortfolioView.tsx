@@ -4,6 +4,7 @@ import { portfolioNavigation, ResumeSection } from '../ResumeSection';
 import Portfolio, { ExternalLink, ProjectImage, mediaUrl, safeExternal } from '../Portfolio';
 import { chapterNames, credentialContent, projectHref, viewHref, views, type PortfolioView as View } from './presentation';
 import { Workflow } from './Workflow';
+import '../../../styles/recruiter.css';
 
 type Project = PortfolioContent['projects'][number];
 type Section = PortfolioContent['sections'][number]['key'];
@@ -22,9 +23,16 @@ function MainLink({ href, project, enabled }: { href: string; project: Project; 
     : <>{project.title}</>;
 }
 
-function ViewPicker({ basePath, view, demo = false }: { basePath: string; view: View; demo?: boolean }) {
+function ViewPicker({ basePath, view, demo = false, preview = false }: { basePath: string; view: View; demo?: boolean; preview?: boolean }) {
+  const options = preview
+    ? views.map(({ key, label }) => ({ key, label, href: viewHref(basePath, key, demo) }))
+    : [
+        { key: 'portfolio', label: 'Portfolio', href: demo && view !== 'classic' ? '/demo/immersive' : basePath },
+        { key: 'recruiter', label: 'Recruiter View', href: viewHref(basePath, 'recruiter', demo) },
+      ];
+  const active = preview || view === 'recruiter' ? view : 'portfolio';
   return <nav className="im-view-picker" aria-label="Portfolio presentation">
-    {views.map(({ key, label }) => <a key={key} href={viewHref(basePath, key, demo)} aria-current={key === view ? 'page' : undefined}>{label}</a>)}
+    {options.map(({ key, label, href }) => <a key={key} href={href} aria-current={key === active ? 'page' : undefined}>{label}</a>)}
   </nav>;
 }
 
@@ -155,7 +163,7 @@ function Immersive({ content, basePath, demo, preview, detailLinks = true }: Vie
         <nav className="im-nav" aria-label="Portfolio sections">
           {navigation.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}
         </nav>
-        {detailLinks && <ViewPicker basePath={basePath} view="immersive" demo={demo} />}
+        {detailLinks && <ViewPicker basePath={basePath} view="immersive" demo={demo} preview={preview} />}
       </div>
       <progress className="im-progress" max="100" value="0" aria-label="Reading progress" />
     </header>
@@ -214,46 +222,88 @@ function Immersive({ content, basePath, demo, preview, detailLinks = true }: Vie
 }
 
 function Recruiter({ content, basePath, demo, preview, detailLinks = true }: ViewProps) {
-  const { identity } = content;
+  const { identity, experiences, projects, education } = content;
   const { chapters, email, links, skills, certifications } = visibleChapters(content);
+  const visible = (key: Section) => chapters.some((section) => section.key === key);
   const Main = preview && !detailLinks ? 'div' : 'main';
-  const navigation = portfolioNavigation('#im-recruiter-opening', (key) => '#recruiter-' + key,
-    (key) => chapters.some((section) => section.key === key));
+  const navigation = portfolioNavigation('#im-recruiter-opening', (key) => '#recruiter-' + key, visible);
+  const headshot = identity.avatar;
+  const initials = identity.name.trim().split(/\s+/u).slice(0, 2).map((word) => Array.from(word)[0]).join('').toUpperCase();
+  const bio = identity.introduction || identity.positioning;
+  const hasCredentials = skills.length || certifications.length || education.length;
+  const summary = visible('about') && (content.about !== bio || !hasCredentials) ? content.about : '';
+  const showAside = visible('about');
+
   return <div className="im-recruiter">
-    <header className="im-recruiter-top">
-      <div className="im-wrap">
-        <a href="#im-recruiter-opening">{identity.name}</a>
-        <nav className="im-nav" aria-label="Portfolio sections">{navigation.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}</nav>
-        {detailLinks && <ViewPicker basePath={basePath} view="recruiter" demo={demo} />}
+    <header className="rv-top">
+      <div className="rv-wrap rv-top-inner">
+        <a className="rv-brand" href="#im-recruiter-opening">{identity.name}</a>
+        <nav className="rv-navigation" aria-label="Portfolio sections">
+          {navigation.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}
+        </nav>
+        {detailLinks && <ViewPicker basePath={basePath} view="recruiter" demo={demo} preview={preview} />}
       </div>
     </header>
-    <Main className="im-wrap im-recruiter-main" id={Main === 'main' ? 'main-content' : undefined}>
-      <header className="im-recruiter-opening" id="im-recruiter-opening">
-        <div>
-          {demo && <p className="im-kicker">Sample portfolio · fictional content</p>}
-          <h1>{identity.name}</h1>
-          <p className="im-recruiter-role">{identity.role}</p>
-          {(identity.introduction || identity.positioning) && <p>{identity.introduction || identity.positioning}</p>}
-          <a className="im-secondary" href="#resume">Résumé <Icon name="arrow" /></a>
+    <Main id={Main === 'main' ? 'main-content' : undefined}>
+      <div className="rv-wrap">
+        <header className="rv-hero" id="im-recruiter-opening">
+          <div className="rv-hero-copy">
+            {demo && <p className="rv-demo">Sample portfolio · fictional content</p>}
+            <h1>{identity.name}</h1>
+            <p className="rv-role">{identity.role}</p>
+            {bio && <p className="rv-intro">{bio}</p>}
+            <div className="rv-actions">
+              <a className="rv-button" href="#resume">View résumé <Icon name="down" /></a>
+              {visible('experience') && <a className="rv-jump" href="#recruiter-experience">View experience <Icon name="down" /></a>}
+            </div>
+          </div>
+          <div className="rv-portrait">
+            {headshot
+              ? <img src={mediaUrl(headshot.assetId)} alt={headshot.alt} width="274" height="306" decoding="async" />
+              : <span aria-hidden="true">{initials}</span>}
+          </div>
+        </header>
+        <ResumeSection basePath={basePath} file={content.resumePdf} detailLinks={detailLinks} resumeQuery={demo ? '' : '?view=recruiter'} />
+        <div className={'rv-layout' + (showAside && (visible('experience') || visible('work')) ? '' : ' rv-layout-single')}>
+          <div className="rv-career">
+            {visible('experience') && <section className="rv-chapter" id="recruiter-experience">
+              <h2>Experience</h2>
+              <ol className="rv-experience">
+                {experiences.map((record) => <li key={record.id}>
+                  <div className="rv-role-line">
+                    <div><h3>{record.role}</h3><p>{record.organisation}</p></div>
+                    {record.dates && <p className="rv-date">{record.dates}</p>}
+                  </div>
+                  {record.contributions.length > 0 && <ul>{record.contributions.map((line, index) => <li key={index}>{line}</li>)}</ul>}
+                </li>)}
+              </ol>
+            </section>}
+            {visible('work') && <section className="rv-chapter" id="recruiter-work">
+              <h2>Projects</h2>
+              <div className="rv-projects">{projects.map((project) => <article key={project.id}>
+                {project.images[0] && <div className="rv-project-cover"><ProjectImage media={project.images[0]} /></div>}
+                <div className="rv-project-copy">
+                  <h3><MainLink href={projectHref(basePath, project.slug, 'recruiter', demo)} project={project} enabled={detailLinks} /></h3>
+                  {project.summary && <p>{project.summary}</p>}
+                  {project.technologies.length > 0 && <ul aria-label="Technologies">{project.technologies.map((technology, index) => <li key={index}>{technology}</li>)}</ul>}
+                </div>
+              </article>)}</div>
+            </section>}
+          </div>
+          {showAside && <aside className="rv-aside" id="recruiter-about" aria-label="About and credentials">
+            {summary && <section><h2>About</h2><p>{summary}</p></section>}
+            {skills.length > 0 && <section><h2>Skills</h2><dl className="rv-skills">{skills.map((group) => <div key={group.id}>
+              <dt>{group.label}</dt><dd>{group.skills.join(' · ')}</dd>
+            </div>)}</dl></section>}
+            {education.length > 0 && <section className="rv-training"><h2>Education</h2>{education.map((record) => <article key={record.id}>
+              <h3>{record.qualification}</h3><p>{record.organisation}</p>
+              {record.dates && <p className="rv-date">{record.dates}</p>}{record.description && <p>{record.description}</p>}
+            </article>)}</section>}
+            {certifications.length > 0 && <section><h2>Certifications</h2><ul>{certifications.map((item) => <li key={item}>{item}</li>)}</ul></section>}
+          </aside>}
         </div>
-        {identity.avatar && <img src={mediaUrl(identity.avatar.assetId)} alt={identity.avatar.alt} width="134" height="154" loading="eager" decoding="async" />}
-      </header>
-      <ResumeSection basePath={basePath} file={content.resumePdf} detailLinks={detailLinks} />
-      {chapters.map(({ key }) => <section className="im-recruiter-section" id={'recruiter-' + key} key={key}>
-        <h2>{{ work: 'Projects', experience: 'Experience', about: 'Skills and credentials', contact: 'Contact' }[key]}</h2>
-        {key === 'work' && <div className="im-recruiter-projects">{content.projects.map((project) => <article key={project.id}>
-          <h3><MainLink href={projectHref(basePath, project.slug, 'recruiter', demo)} project={project} enabled={detailLinks} /></h3>
-          {project.summary && <p>{project.summary}</p>}
-          {!!project.technologies.length && <p>{project.technologies.join(' · ')}</p>}
-        </article>)}</div>}
-        {key === 'experience' && <Career experiences={content.experiences} />}
-        {key === 'about' && <>
-          {content.about && <p>{content.about}</p>}
-          <div className="im-recruiter-skills">{skills.map((group) => <div key={group.id}><h3>{group.label}</h3><p>{group.skills.join(' · ')}</p></div>)}</div>
-          <Credentials education={content.education} certifications={certifications} />
-        </>}
-        {key === 'contact' && <Contact email={email} links={links} />}
-      </section>)}
+        {visible('contact') && <section className="rv-contact" id="recruiter-contact"><h2>Contact</h2><Contact email={email} links={links} /></section>}
+      </div>
     </Main>
   </div>;
 }
@@ -263,7 +313,7 @@ export default function PortfolioView(props: ViewProps) {
   if (props.view === 'recruiter') return <Recruiter {...props} />;
   const { content, basePath, demo, preview, detailLinks = !preview } = props;
   return <>
-    {detailLinks && <div className="im-classic-bar"><ViewPicker basePath={basePath} view="classic" demo={demo} /></div>}
+    {detailLinks && <div className="im-classic-bar"><ViewPicker basePath={basePath} view="classic" demo={demo} preview={preview} /></div>}
     <Portfolio { ...{ content, basePath, demo, preview, detailLinks } } standalone={preview && detailLinks} />
   </>;
 }

@@ -111,3 +111,58 @@ test('an owner can upload a private PDF, publish it deliberately, and replace it
   expect((await request.get(oldPath)).status()).toBe(404);
   expect(await (await page.request.get(newPath)).body()).toEqual(second);
 });
+
+test('recruiter layout and résumé fit long professional text on screen and on A4', async ({ page, request, app }) => {
+  await create(page.request, app.origin, 'professional-resume-layout');
+  const { csrfToken } = await session(page.request);
+  const draft = await state(page.request);
+  const name = 'Fictional Candidate With a Long Professional Name';
+  const role = 'Software and product engineer with a long title that needs to wrap';
+  const content = {
+    ...draft.content,
+    identity: {
+      ...draft.content.identity, name, role,
+      introduction: 'Builds dependable software across design and engineering teams.',
+    },
+    experiences: [{
+      id: 'professional-experience', organisation: 'Fictional Design and Technology Studio',
+      role: 'Project engineer', dates: 'June 2022 – Present',
+      contributions: ['Designed customer-facing workflows.', 'Helped coordinate testing and release documentation.'],
+    }],
+    capabilities: [{ id: 'core-skills', label: 'Engineering tools', skills: ['TypeScript', 'SQL'] }],
+    certifications: ['Fictional practitioner qualification'],
+    contact: { email: 'private-resume@example.test', showEmail: false, links: [] },
+  };
+  expect((await update(page.request, app.origin, csrfToken, content, draft.draftRevision)).status()).toBe(200);
+  expect((await publish(page.request, app.origin, csrfToken, await state(page.request))).status()).toBe(200);
+  const url = '/u/professional-resume-layout';
+  const publicView = await request.get(url + '?view=immersive');
+  expect(await publicView.text()).toContain('class="pf-site"');
+
+  for (const path of [url + '?view=recruiter', url + '/resume?view=recruiter']) {
+    await page.goto(path);
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+      await expect(page.getByText(role, { exact: true })).toBeVisible();
+      const geometry = await page.evaluate(() => {
+        const title = document.querySelector('h1')!.getBoundingClientRect();
+        return { left: title.left, right: title.right, width: document.documentElement.scrollWidth };
+      });
+      expect(geometry.left).toBeGreaterThanOrEqual(0);
+      expect(geometry.right).toBeLessThanOrEqual(width);
+      expect(geometry.width).toBeLessThanOrEqual(width);
+    }
+    await expect(page.getByText('private-resume@example.test')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Experience' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Certifications' })).toBeVisible();
+  }
+  await expect(page.getByRole('link', { name: 'Back to portfolio' })).toHaveAttribute('href', url + '?view=recruiter');
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.pf-resume-bar')).toBeHidden();
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+  await expect(page.getByText('June 2022 – Present')).toBeVisible();
+  const result = await page.pdf({ preferCSSPageSize: true });
+  expect(result.subarray(0, 5).toString()).toBe('%PDF-');
+  expect(result.length).toBeGreaterThan(5_000);
+});

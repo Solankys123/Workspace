@@ -8,11 +8,10 @@ export const views = [
 
 export type PortfolioView = typeof views[number]['key'];
 
-export function portfolioView(content: PortfolioContent, requested?: string | null): PortfolioView {
-  const explicit = views.find(({ key }) => key === requested);
-  if (explicit) return explicit.key;
-  const settings = content.presentation ?? defaultPresentation;
-  return settings.defaultMode === 'recruiter' ? 'recruiter' : settings.theme;
+export function portfolioView(content: PortfolioContent, requested?: string | null, ownerPreview = false): PortfolioView {
+  if (requested === 'recruiter') return 'recruiter';
+  if (ownerPreview && (requested === 'classic' || requested === 'immersive')) return requested;
+  return (content.presentation ?? defaultPresentation).theme;
 }
 
 export function viewHref(basePath: string, view: PortfolioView, demo: boolean) {

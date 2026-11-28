@@ -1,0 +1,91 @@
+.pf-resume-shell {
+  --resume-ink: #182b2b;
+  --resume-muted: #4c5f61;
+  --resume-accent: #1e635c;
+  --resume-line: #c7d4d1;
+  min-height: 100vh;
+  padding-bottom: clamp(1rem, 5vw, 4rem);
+  background: #edf1ef;
+  color: var(--resume-ink);
+  overflow-wrap: anywhere;
+}
+.pf-resume-bar {
+  width: min(100% - 2 * clamp(.75rem, 4vw, 3rem), 57.5rem);
+  margin-inline: auto;
+  padding-block: .85rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem 1rem;
+}
+.pf-resume-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; }
+.pf-resume-back, .pf-resume-download, .pf-resume-print {
+  display: inline-flex; min-height: 2.75rem; align-items: center; gap: .4rem;
+  font-size: .84rem; font-weight: 770; color: var(--resume-ink);
+}
+.pf-resume-back, .pf-resume-download { text-underline-offset: .22em; }
+.pf-resume-bar svg { width: 1rem; height: 1rem; flex: none; }
+.pf-resume-print { padding: .45rem .85rem; border: 1px solid #204741; border-radius: .3rem; background: #24514a; color: #fff; }
+.pf-resume-print[hidden] { display: none; }
+.pf-resume {
+  width: min(100% - 2 * clamp(.75rem, 4vw, 3rem), 57.5rem);
+  margin-inline: auto;
+  background: #fff;
+  border: 1px solid var(--resume-line);
+  border-top: 5px solid var(--resume-accent);
+  padding: clamp(1.1rem, 5vw, 4.1rem);
+  box-shadow: 0 14px 35px #18352c0c;
+  line-height: 1.58;
+  color: var(--resume-ink);
+}
+.pf-resume-heading { padding-bottom: 1.1rem; border-bottom: 1px solid var(--resume-line); }
+.pf-resume h1 { margin: 0; font-size: clamp(2.15rem, 5.5vw, 4.1rem); line-height: 1.13; letter-spacing: -.047em; font-weight: 820; }
+.pf-resume .pf-resume-role { margin: .48rem 0 0; color: var(--resume-accent); font-size: clamp(1rem, 2.5vw, 1.38rem); line-height: 1.32; font-weight: 750; }
+.pf-resume-contact { margin-top: .45rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0 .85rem; }
+.pf-resume-contact a { display: inline-flex; align-items: center; gap: .25rem; min-height: 2.75rem; max-width: 100%; text-underline-offset: .2em; }
+.pf-resume-contact svg { width: .83rem; height: .83rem; flex: none; }
+.pf-resume-block { margin-top: clamp(1.35rem, 3.4vw, 2.2rem); }
+.pf-resume h2 { margin: 0 0 .65rem; padding-bottom: .4rem; font-size: clamp(1.18rem, 2.7vw, 1.55rem); line-height: 1.27; border-bottom: 1px solid var(--resume-line); color: var(--resume-accent); }
+.pf-resume h3 { margin: 0; font-size: 1rem; line-height: 1.35; }
+.pf-resume h3 a { color: inherit; text-underline-offset: .2em; }
+.pf-resume p { margin: .3rem 0 0; white-space: pre-line; }
+.pf-resume article + article { margin-top: .95rem; }
+.pf-resume-entry { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .15rem 1rem; }
+.pf-resume-entry > div { flex: 1 1 14rem; min-width: 0; }
+.pf-resume .pf-resume-meta { margin: .13rem 0 0; color: var(--resume-muted); font-weight: 660; }
+.pf-resume .pf-resume-dates { margin: .12rem 0 0; font-size: .8rem; color: var(--resume-muted); font-weight: 750; }
+.pf-resume-stack { font-size: .84rem; color: var(--resume-muted); }
+.pf-resume ul { padding-inline-start: 1.15rem; margin: .42rem 0 0; }
+.pf-resume li + li { margin-top: .2rem; }
+.pf-resume-skills { display: grid; gap: .45rem; margin: 0; }
+.pf-resume-skills > div { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 2fr); gap: .15rem 1rem; }
+.pf-resume-skills dt { font-weight: 760; }
+.pf-resume-skills dd { margin: 0; }
+@media (max-width: 34rem) {
+  .pf-resume-entry { display: block; }
+  .pf-resume-skills > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  @page { size: A4; margin: 15mm 17mm; }
+  .pf-resume-shell { background: #fff; min-height: 0; padding: 0; color: #111; }
+  .pf-resume-bar, .pf-resume-shell .pf-case-demo { display: none; }
+  .pf-resume {
+    width: auto; margin: 0; padding: 0; border: 0; box-shadow: none;
+    color: #111; font-size: 10pt; line-height: 1.4;
+  }
+  .pf-resume-heading { padding: 0 0 8pt; border-color: #777; break-inside: avoid; }
+  .pf-resume h1 { font-size: 27pt; line-height: 1.15; }
+  .pf-resume .pf-resume-role { font-size: 12pt; color: #333; margin-top: 3pt; }
+  .pf-resume-contact { margin-top: 2pt; }
+  .pf-resume-contact a { min-height: 0; color: #111; }
+  .pf-resume-contact svg { display: none; }
+  .pf-resume-block { margin-top: 11pt; }
+  .pf-resume h2 { font-size: 12pt; color: #222; border-color: #aaa; padding-bottom: 3pt; margin-bottom: 4pt; break-after: avoid; }
+  .pf-resume h3 { font-size: 10pt; }
+  .pf-resume .pf-resume-entry { display: flex; gap: 1pt 8pt; break-after: avoid; }
+  .pf-resume .pf-resume-dates, .pf-resume-stack { color: #444; font-size: 9pt; }
+  .pf-resume article + article { margin-top: 7pt; }
+  .pf-resume p, .pf-resume ul { orphans: 2; widows: 2; }
+  .pf-resume li, .pf-resume-skills > div { break-inside: avoid; }
+}

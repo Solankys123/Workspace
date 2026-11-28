@@ -51,7 +51,7 @@ export default function Studio() {
   const editorHeading = useRef<HTMLHeadingElement>(null);
   const previewHeading = useRef<HTMLHeadingElement>(null);
   const previewElement = useRef<HTMLDivElement>(null);
-  const draftView = draft ? portfolioView(draft, previewMode) : "classic";
+  const draftView = draft ? portfolioView(draft, previewMode, true) : "classic";
   const dirty = Boolean(draft && savedDraft && JSON.stringify(draft) !== JSON.stringify(savedDraft));
 
   const load = useCallback(async (signal?: AbortSignal, initial = false) => {

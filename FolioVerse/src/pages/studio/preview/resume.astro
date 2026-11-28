@@ -6,8 +6,9 @@ import { getOwnerPreview } from '../../../server/read';
 import { ownerPreviewSnapshot } from '../../../shared/schema';
 
 const draft = await getOwnerPreview(Astro.request);
+const recruiter = Astro.url.searchParams.get('view') === 'recruiter';
 if (!draft) Astro.response.status = 404;
 ---
 <Base title={draft ? 'Résumé preview — FolioVerse' : 'Page unavailable — FolioVerse'} privatePage noIndex>
-  {draft ? <Resume content={ownerPreviewSnapshot(draft.content)} basePath="/studio/preview" /> : <Unavailable />}
+  {draft ? <Resume content={ownerPreviewSnapshot(draft.content)} basePath="/studio/preview" backHref={recruiter ? '/studio/preview?view=recruiter' : undefined} /> : <Unavailable />}
 </Base>

@@ -1,10 +1,10 @@
 # FolioVerse Immersive Edition
 
-Immersive adds a procedural WebGL opening, project exhibition, conceptual workflows, career timeline, and skill-to-project navigation. Recruiter view displays the same published content as a simpler, mostly static document. Classic remains available through the presentation selector. See all three views at `/demo/immersive/`, `/demo/recruiter/`, and `/demo/`.
+Immersive adds a procedural WebGL opening, project exhibition, conceptual workflows, career timeline, and skill-to-project navigation. Recruiter View presents the same published content in a career-first layout. Classic and Immersive are owner-selectable themes. The demos are available at `/demo/immersive/`, `/demo/recruiter/`, and `/demo/`.
 
 ## Existing portfolios
 
-Profiles without presentation settings continue to open in Classic. The visitor’s view switch is a URL choice and does not edit the profile. To opt in as an owner, open Studio → Layout → Portfolio theme and select **Immersive Edition**. Set an accent palette, animation intensity, exhibition or gallery layout, and whether Recruiter is the default view. Use **Preview presentation** to compare views. Save the draft and use the owner preview to review it. Publishing is a separate action through the existing owner workflow.
+Public visitors can switch between **Portfolio**, which uses the owner’s published theme, and **Recruiter View**. Profiles without a published theme use Classic. To change the main theme, sign in to Studio → Layout → Portfolio theme. Choose **Classic** or **Immersive Edition**, then set any palette, animation, or project layout preferences. Use **Preview presentation** to compare views privately. Save the draft and publish to update the public portfolio.
 
 Set workflow stages in Studio → Projects. A workflow is shown only when stages are configured. Matchable skills use case-insensitive exact names from project technology lists, with no inferred associations. Add credentials in Studio → About. Previously imported capability groups named Certifications or Credentials are also recognized by Immersive, Recruiter, and the printable résumé. Keep contact disclosure under Studio → Contact.
 
@@ -13,6 +13,8 @@ Presentation, certifications, and workflow stages are optional fields in the exi
 ## Resume options
 
 The top Resume link opens the portfolio-generated résumé and the uploaded PDF option. Studio → Resume accepts PDF files up to 1 MiB. Each new upload is private. To offer a PDF to visitors, enable **Include this PDF when I publish**, save the draft, and publish. Replacing a PDF keeps the previous published version available until you publish a replacement or make the portfolio private.
+
+The generated résumé has a separate document layout. **Print / Save as PDF** switches to the A4 print stylesheet and leaves the editing and navigation controls off the printed page.
 
 ## Update an existing Windows checkout
 

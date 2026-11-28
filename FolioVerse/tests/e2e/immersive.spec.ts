@@ -1,7 +1,7 @@
 import { create, expectNoStore, project, publish, session, state, update, upload } from '../support/api';
 import { expect, test } from '../support/app';
 
-test('the exhibition, workflow, skill matches and view switching work at normal zoom', async ({ page }) => {
+test('the exhibition, workflow, skill matches and public views work at normal zoom', async ({ page }) => {
   await page.goto('/demo/immersive/');
   await expect(page.locator('.im-shell')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Mira Vale', level: 1 })).toBeVisible();
@@ -30,12 +30,17 @@ test('the exhibition, workflow, skill matches and view switching work at normal 
   await expect(page.locator('.im-case')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Architecture and design decisions' })).toBeVisible();
   await page.getByRole('link', { name: 'Back to portfolio' }).click();
-  await page.getByRole('navigation', { name: 'Portfolio presentation' }).getByRole('link', { name: 'Recruiter' }).click();
+  await page.getByRole('navigation', { name: 'Portfolio presentation' }).getByRole('link', { name: 'Recruiter View', exact: true }).click();
   await expect(page.locator('.im-recruiter')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Experience', level: 2 })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
-  await page.getByRole('navigation', { name: 'Portfolio presentation' }).getByRole('link', { name: 'Classic' }).click();
+  const publicOptions = page.getByRole('navigation', { name: 'Portfolio presentation' });
+  await expect(publicOptions.getByRole('link')).toHaveCount(2);
+  await publicOptions.getByRole('link', { name: 'Portfolio', exact: true }).click();
+  await expect(page.locator('.im-shell')).toBeVisible();
+  await page.goto('/demo/');
   await expect(page.locator('.pf-site')).toBeVisible();
+  await expect(publicOptions.getByRole('link')).toHaveCount(2);
 });
 
 test('WebGL failure, disabled JavaScript and reduced motion preserve the portfolio', async ({ browser, app }) => {
@@ -73,7 +78,7 @@ test('WebGL failure, disabled JavaScript and reduced motion preserve the portfol
     await expect(page.locator('.im-orbit-fallback')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Project exhibition' })).toBeVisible();
     await expect(page.locator('[data-im-skill-static]').filter({ hasText: 'Design systems' })).toBeVisible();
-    await page.getByRole('navigation', { name: 'Portfolio presentation' }).getByRole('link', { name: 'Recruiter' }).click();
+    await page.getByRole('navigation', { name: 'Portfolio presentation' }).getByRole('link', { name: 'Recruiter View', exact: true }).click();
     await expect(page.locator('.im-recruiter')).toBeVisible();
   } finally {
     await withoutScripts.close();
@@ -87,6 +92,7 @@ test('existing drafts opt in from Studio without replacing media or exposing pri
   const previous = await state(page.request);
   const visual = await upload(page.request, app.origin, csrfToken);
   const existing = structuredClone(previous.content);
+  existing.presentation = { theme: 'classic', defaultMode: 'recruiter', palette: 'ion', motion: 'full', projects: 'exhibition' };
   existing.identity.avatar = { assetId: visual.id, alt: 'Fictional portrait placeholder' };
   existing.projects = [project(visual.id)];
   existing.capabilities = [{ id: 'tools', label: 'Tools', skills: ['TypeScript'] }];
@@ -104,14 +110,16 @@ test('existing drafts opt in from Studio without replacing media or exposing pri
   await page.getByRole('combobox', { name: 'Immersive accent palette', exact: true }).selectOption('ultraviolet');
   await page.getByRole('combobox', { name: 'Animation intensity', exact: true }).selectOption('off');
   await page.getByRole('combobox', { name: 'Project presentation', exact: true }).selectOption('gallery');
-  await page.getByRole('combobox', { name: 'Default viewing mode', exact: true }).selectOption('recruiter');
   await page.getByRole('button', { name: 'Projects', exact: true }).click();
   await page.getByRole('button', { name: 'Add workflow stage' }).click();
   await page.getByRole('textbox', { name: 'Stage 1 title' }).fill('Mark the route');
   await page.getByRole('textbox', { name: 'Stage 1 description' }).fill('Use the same names on the map and signs.');
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.locator('.fv-preview-view .im-shell')).toBeVisible();
+  const previewMode = page.getByRole('combobox', { name: 'Preview presentation', exact: true });
+  await previewMode.selectOption('recruiter');
   await expect(page.locator('.fv-preview-view .im-recruiter')).toBeVisible();
-  await page.getByRole('combobox', { name: 'Preview presentation', exact: true }).selectOption('immersive');
+  await previewMode.selectOption('immersive');
   await expect(page.locator('.fv-preview-view .im-shell')).toHaveAttribute('data-palette', 'ultraviolet');
   await expect(page.locator('.fv-preview-view .im-exhibition')).toHaveAttribute('data-project-layout', 'gallery');
   await expect.poll(async () => (await state(page.request)).content.projects[0].workflow?.[0].title).toBe('Mark the route');
@@ -126,15 +134,20 @@ test('existing drafts opt in from Studio without replacing media or exposing pri
   expect(saved.assets.map(({ id }) => id)).toEqual([visual.id]);
   expect(saved.content.identity.avatar?.assetId).toBe(visual.id);
   expect((await publish(page.request, app.origin, csrfToken, saved)).status()).toBe(200);
+  const ownerClassic = await page.request.get('/studio/preview?view=classic');
+  expect(await ownerClassic.text()).toContain('pf-site');
   const publicly = await request.get('/u/' + slug);
-  expect(await publicly.text()).toContain('im-recruiter');
+  expect(await publicly.text()).toContain('im-shell');
+  const caseStudy = await request.get('/u/' + slug + '/projects/quiet-signal?view=classic');
+  expect(await caseStudy.text()).toContain('pf-case im-case');
   for (const view of ['classic', 'immersive', 'recruiter']) {
     const response = await request.get('/u/' + slug + '?view=' + view);
     expect(response.status()).toBe(200);
     expectNoStore(response);
     const html = await response.text();
     expect(html).toContain('Quiet Signal');
-    expect(html).toContain(view === 'classic' ? 'pf-site' : view === 'immersive' ? 'im-shell' : 'im-recruiter');
+    expect(html).toContain(view === 'recruiter' ? 'im-recruiter' : 'im-shell');
+    expect(html).not.toContain('class="pf-site"');
     expect(html).not.toContain('private@example.test');
   }
 });

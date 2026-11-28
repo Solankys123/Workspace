@@ -14,5 +14,5 @@ const next = project ? projects[index + 1] : undefined;
 if (!project) Astro.response.status = 404;
 ---
 <Base title={project ? 'Project preview — FolioVerse' : 'Page unavailable — FolioVerse'} privatePage noIndex>
-  {project && draft ? <CaseStudy project={project} next={next} basePath="/studio/preview" view={portfolioView(draft.content, Astro.url.searchParams.get('view'))} /> : <Unavailable />}
+  {project && draft ? <CaseStudy project={project} next={next} basePath="/studio/preview" view={portfolioView(draft.content, Astro.url.searchParams.get('view'), true)} /> : <Unavailable />}
 </Base>

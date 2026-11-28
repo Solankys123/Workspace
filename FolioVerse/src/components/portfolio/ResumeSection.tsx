@@ -13,10 +13,11 @@ export function portfolioNavigation(home: string, sectionHref: (key: 'about' | '
   ];
 }
 
-export function ResumeSection({ basePath, file, detailLinks }: {
+export function ResumeSection({ basePath, file, detailLinks, resumeQuery = '' }: {
   basePath: string;
   file?: PortfolioContent['resumePdf'];
   detailLinks: boolean;
+  resumeQuery?: string;
 }) {
   return <section className="fv-resume-section" id="resume" aria-labelledby="fv-resume-heading">
     <div className="fv-resume-inner">
@@ -25,7 +26,7 @@ export function ResumeSection({ basePath, file, detailLinks }: {
         <article>
           <h3>Portfolio resume</h3>
           <p>View a printable résumé generated from this portfolio.</p>
-          {detailLinks && <a href={basePath + '/resume'}>View portfolio resume <Icon name="arrow" /></a>}
+          {detailLinks && <a href={basePath + '/resume' + resumeQuery}>View portfolio resume <Icon name="arrow" /></a>}
         </article>
         <article>
           <h3>Uploaded resume</h3>

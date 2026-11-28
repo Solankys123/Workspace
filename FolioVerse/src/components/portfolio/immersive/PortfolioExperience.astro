@@ -13,7 +13,7 @@ interface Props {
 }
 
 const { content, basePath, demo = false, preview = false } = Astro.props;
-const view = Astro.props.view ?? portfolioView(content, Astro.url.searchParams.get('view'));
+const view = Astro.props.view ?? portfolioView(content, Astro.url.searchParams.get('view'), preview);
 ---
 <PortfolioView {content} {basePath} {demo} {preview} {view} detailLinks />
 <script>
