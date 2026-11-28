@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { normalizeSlug, type PortfolioContent } from "../../shared/schema";
 
 export const sectionNames = {
@@ -149,3 +149,10 @@ export function newProject(projects: PortfolioContent["projects"]): PortfolioCon
     featured: projects.filter((project) => project.featured).length < 3,
   };
 }
+
+export function Reorder({labels,onMove}:{labels:string[];onMove:(from:number,to:number)=>void}){
+ const drag=useRef<number|null>(null);
+ if(labels.length<2)return null;
+ return <div className="fv-reorder"><p className="fv-hint">Drag using the handle, or use the up/down buttons.</p><ol>{labels.map((label,i)=><li key={i} onDragOver={e=>{if(drag.current!==null)e.preventDefault()}} onDrop={e=>{e.preventDefault();const from=drag.current;drag.current=null;if(from!==null&&from!==i)onMove(from,i)}}><span draggable onDragStart={e=>{drag.current=i;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(i))}} onDragEnd={()=>{drag.current=null}} className="fv-grip" aria-hidden="true">⠿</span><span>{label}</span><button type="button" className="fv-button" aria-label={"Move "+label+" up"} disabled={i===0} onClick={()=>onMove(i,i-1)}>↑</button><button type="button" className="fv-button" aria-label={"Move "+label+" down"} disabled={i===labels.length-1} onClick={()=>onMove(i,i+1)}>↓</button></li>)}</ol></div>
+}
+export function reorder<T>(values:T[],from:number,to:number){if(from<0||from>=values.length||to<0||to>=values.length||from===to)return values;const next=[...values];const [item]=next.splice(from,1);next.splice(to,0,item);return next;}
