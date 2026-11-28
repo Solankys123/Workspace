@@ -86,15 +86,26 @@ export function hasSession(portfolioColumn: string) {
   )`;
 }
 
-export async function getSession(request: Request): Promise<OwnerSession | null> {
+function requestSessionToken(request: Request): string | null {
   const options = cookieOptions(request);
   if (!options) return null;
   const cookie = request.headers.get("Cookie")?.split(";")
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${options.name}=`));
   const token = cookie?.slice(options.name.length + 1);
-  if (!token || !tokenPattern.test(token)) return null;
+  return token && tokenPattern.test(token) ? token : null;
+}
 
+// This only identifies a candidate session. The SQL hasSession guard must
+// validate ownership, expiration and credential generation before serving data.
+export async function requestSessionDigest(request: Request): Promise<string> {
+  const token = requestSessionToken(request);
+  return token ? sessionDigest(token) : "";
+}
+
+export async function getSession(request: Request): Promise<OwnerSession | null> {
+  const token = requestSessionToken(request);
+  if (!token) return null;
   const tokenDigest = await sessionDigest(token);
   const row = await db.prepare(`
     SELECT p.id AS portfolioId, p.slug
