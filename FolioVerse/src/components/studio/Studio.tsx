@@ -230,7 +230,8 @@ export default function Studio() {
     try {
       await api("owner/assets/" + id, { method: "DELETE", csrf: session.csrfToken });
       setOwner((current) => current && { ...current, assets: current.assets.filter((asset) => asset.id !== id) });
-      setFeedback("Image deleted.");
+      if (draft) dispatchHistory({type:"reset",value:draft});
+      setFeedback("Image deleted. Undo history cleared to avoid restoring deleted media.");
     } catch (failure) {
       setActionError(errorText(failure));
     } finally {
@@ -296,10 +297,12 @@ export default function Studio() {
   function showSection(next: EditorSection) {
     setSection(next);
     setPreview(false);
+    setFullPreview(false);
     window.requestAnimationFrame(() => editorHeading.current?.focus());
   }
 
   function showPreview() {
+    setFullPreview(false);
     setPreview((visible) => !visible);
     window.requestAnimationFrame(() => (preview ? editorHeading : previewHeading).current?.focus());
   }
