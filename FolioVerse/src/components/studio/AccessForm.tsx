@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { Icon } from "../portfolio/Icons";
-import { normalizeSlug, slugSchema } from "../../shared/schema";
+import { normalizeSlug, slugSchema, type PresentationSettings } from "../../shared/schema";
 import { api, ApiError, errorText, type OwnerSession } from "./api";
 import RecoveryKey from "./RecoveryKey";
+import { themes, roles } from "../../shared/catalog";
 
 interface Props {
   mode: "create" | "recover";
@@ -12,6 +13,7 @@ export default function AccessForm({ mode }: Props) {
   const creating = mode === "create";
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
+  const [theme,setTheme]=useState<PresentationSettings["theme"]>("classic");
   const [slug, setSlug] = useState("");
   const [customSlug, setCustomSlug] = useState(false);
   const suggestedSlug = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0,32).replace(/-+$/g, "");
@@ -79,7 +81,7 @@ export default function AccessForm({ mode }: Props) {
       if (creating) {
         const result = await api<{ slug: string; recoveryKey: string }>("portfolios", {
           method: "POST",
-          json: { name: name.trim(), role: role.trim(), slug: normalSlug, switchConfirmed },
+          json: { name: name.trim(), role: role.trim(), slug: normalSlug, theme, switchConfirmed },
         });
         setRecovery(result);
       } else {
@@ -134,8 +136,10 @@ export default function AccessForm({ mode }: Props) {
                 <input value={name} onChange={(event) => { setName(event.target.value); if (!customSlug) setSlug(suggestedSlug(event.target.value)); }} name="name" autoComplete="name" placeholder="Your name" maxLength={80} required />
               </label>
               <label className="fv-field"><span>Professional role</span>
-                <input value={role} onChange={(event) => setRole(event.target.value)} name="role" autoComplete="organization-title" placeholder="e.g. Data analyst, student, developer" maxLength={100} required />
+                <input value={role} onChange={(event) => setRole(event.target.value)} name="role" list="fv-create-roles" autoComplete="organization-title" placeholder="e.g. Data analyst, student, developer" maxLength={100} required />
               </label>
+              <datalist id="fv-create-roles">{roles.map(r=><option key={r} value={r}/>)}</datalist>
+              <fieldset><legend>Choose your portfolio template</legend><div className="fv-template-grid">{themes.map(t=><button type="button" key={t.key} className="fv-template-card" aria-pressed={theme===t.key} onClick={()=>setTheme(t.key)}><strong>{t.label}</strong><small>{t.audience}</small></button>)}</div><p className="fv-hint">You can switch templates later in Studio.</p></fieldset>
               <div className="fv-field"><label htmlFor="fv-portfolio-slug">Portfolio URL</label>
                 <span className="fv-url-field"><span aria-hidden="true">/u/</span>
                   <input value={slug} onChange={(event) => { setCustomSlug(true); setSlug(event.target.value); }} onBlur={() => setSlug(normalSlug)} id="fv-portfolio-slug" name="slug" placeholder="your-name" autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={32} required aria-describedby="fv-slug-note" />
