@@ -9,6 +9,7 @@ import { compressImage } from "./media";
 import RecoveryKey from "./RecoveryKey";
 import { Assets, Ownership, type OwnershipAction } from "./StudioSettings";
 import ResumeEditor from "./ResumeEditor";
+import ResumeImport from "./ResumeImport";
 import { Completion, Templates, PublishReview } from "./SmartBuilder";
 import { maximumResumeBytes } from "../../shared/resume";
 import type { AssetKind } from "../../shared/media";
@@ -410,7 +411,7 @@ export default function Studio() {
             {section === "layout" && <Templates theme={(draft.presentation ?? defaultPresentation).theme} onTheme={setTheme} onRecruiter={() => setPreviewMode("recruiter")} />}
             {section === "ownership" ? <Ownership portfolio={owner} busy={Boolean(working)} onAction={(action, slug) => void ownership(action, slug)} />
               : section === "assets" ? <Assets assets={owner.assets} draft={draft} busy={Boolean(working)} onUpload={upload} onDelete={(id) => void deleteImage(id)} />
-              : section === "resume" ? <ResumeEditor file={draft.resumePdf} busy={Boolean(working)} onUpload={uploadResume} onChange={(file) => setField("resumePdf", file)} />
+              : section === "resume" ? <><ResumeEditor file={draft.resumePdf} busy={Boolean(working)} onUpload={uploadResume} onChange={(file) => setField("resumePdf", file)} /><ResumeImport draft={draft} onApply={(v)=>{setField("identity",current=>({...current,name:v.name.trim()||current.name,role:v.role.trim()||current.role}));setField("contact",current=>({...current,email:v.email.trim()||current.email,showEmail:v.email.trim()&&v.email.trim()!==current.email?false:current.showEmail,links:[...current.links,...v.links.filter(l=>!current.links.some(c=>c.url===l.url))].slice(0,8)}));setFeedback("Reviewed résumé information added to draft.");}} /></>
               : <ContentEditor section={section} draft={draft} setField={setField} setTheme={setTheme} media={{ assets: owner.assets, uploading: working === "upload", busy: Boolean(working), onUpload: upload }} />}
           <div className="fv-builder-next">{stepIndex > 0 && <button type="button" className="fv-button" onClick={() => showSection(editorSections[stepIndex-1][0])}>← Previous section</button>}{stepIndex < editorSections.length-1 && <button type="button" className="fv-button fv-primary" onClick={() => showSection(editorSections[stepIndex+1][0])}>Next: {editorSections[stepIndex+1][1]} →</button>}</div>
           </section>
