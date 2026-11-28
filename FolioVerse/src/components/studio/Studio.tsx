@@ -9,6 +9,7 @@ import { compressImage } from "./media";
 import RecoveryKey from "./RecoveryKey";
 import { Assets, Ownership, type OwnershipAction } from "./StudioSettings";
 import ResumeEditor from "./ResumeEditor";
+import { Completion, Templates, PublishReview } from "./SmartBuilder";
 import { maximumResumeBytes } from "../../shared/resume";
 import type { AssetKind } from "../../shared/media";
 
@@ -40,6 +41,8 @@ export default function Studio() {
   const [initialStatus, setInitialStatus] = useState<"loading" | "ready" | "signed-out" | "error">("loading");
   const [section, setSection] = useState<EditorSection>("identity");
   const [preview, setPreview] = useState(false);
+  const [student, setStudent] = useState(false);
+  const [review, setReview] = useState(false);
   const [previewMode, setPreviewMode] = useState<PortfolioView | "">("");
   const [working, setWorking] = useState<Work>();
   const [saveError, setSaveError] = useState("");
@@ -124,6 +127,7 @@ export default function Studio() {
       return { ...current, [key]: typeof value === "function" ? value(current[key]) : value };
     });
     setSaveError("");
+    setReview(false);
   }
 
   function setTheme(theme: PresentationSettings["theme"]) {
@@ -180,6 +184,7 @@ export default function Studio() {
           : { expectedVersion: owner.stateVersion },
       });
       setOwner((current) => current && { ...current, ...result });
+      setReview(false);
       setFeedback(isPublishing ? "Your portfolio is published." : "Your portfolio is private.");
     } catch (failure) {
       setActionError(errorText(failure));
@@ -363,7 +368,7 @@ export default function Studio() {
           <div className="fv-actions fv-studio-actions">
             <button className="fv-button fv-preview-toggle" type="button" aria-pressed={preview} onClick={showPreview}>{preview ? "Edit portfolio" : "Preview"}</button>
             <button className="fv-button" type="button" disabled={Boolean(!dirty || working)} onClick={() => void save()}>Save draft</button>
-            <button className="fv-button fv-primary" type="button" disabled={Boolean(dirty || working || !canPublish)} onClick={() => void updateVisibility(true)}>Publish changes <Icon name="arrow" /></button>
+            <button className="fv-button fv-primary" type="button" disabled={Boolean(dirty || working || !canPublish)} onClick={() => setReview(true)}>Review & publish <Icon name="arrow" /></button>
           </div>
         </div>
         <div className="fv-studio-status">
@@ -383,6 +388,8 @@ export default function Studio() {
           {(saveError || actionError) && <button className="fv-text-button" type="button" disabled={Boolean(working)} onClick={() => void reload()}>Load latest saved version</button>}
           {feedback && <p className="fv-feedback" role="status">{feedback}</p>}
         </div>}
+        {review && <PublishReview draft={draft} student={student} busy={Boolean(dirty || working || !canPublish)} onCancel={() => setReview(false)} onConfirm={() => void updateVisibility(true)} />}
+        <Completion draft={draft} student={student} onStudent={setStudent} onSection={showSection} />
         <div className="fv-builder-guide"><strong>Build your portfolio</strong><span>Edit sections in any order → preview → publish. Drafts save automatically; publishing makes changes public.</span></div>
         <div className={`fv-studio-body${preview ? " fv-studio-show-preview" : ""}`}>
           <nav className="fv-studio-sections" aria-label="Edit portfolio">
@@ -400,6 +407,7 @@ export default function Studio() {
           <section className="fv-studio-editor" aria-labelledby="fv-editor-heading">
             <h2 id="fv-editor-heading" tabIndex={-1} ref={editorHeading}>{selectedSection}</h2>
             <p className="fv-section-guide">{guides[section]}</p>
+            {section === "layout" && <Templates theme={(draft.presentation ?? defaultPresentation).theme} onTheme={setTheme} onRecruiter={() => setPreviewMode("recruiter")} />}
             {section === "ownership" ? <Ownership portfolio={owner} busy={Boolean(working)} onAction={(action, slug) => void ownership(action, slug)} />
               : section === "assets" ? <Assets assets={owner.assets} draft={draft} busy={Boolean(working)} onUpload={upload} onDelete={(id) => void deleteImage(id)} />
               : section === "resume" ? <ResumeEditor file={draft.resumePdf} busy={Boolean(working)} onUpload={uploadResume} onChange={(file) => setField("resumePdf", file)} />
