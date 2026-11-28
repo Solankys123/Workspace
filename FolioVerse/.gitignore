@@ -1,0 +1,12 @@
+node_modules/
+.npm-cache/
+.astro/
+.wrangler/
+.vite/
+dist/
+playwright-report/
+test-results/
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example

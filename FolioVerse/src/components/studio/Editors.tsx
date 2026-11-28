@@ -1,0 +1,257 @@
+import { useState, type ChangeEvent, type ReactNode } from "react";
+import { Icon } from "../portfolio/Icons";
+import type { PortfolioContent } from "../../shared/schema";
+import { normalizeSlug } from "../../shared/schema";
+import type { OwnerAsset } from "./api";
+import { Check, EditorCard, Field, ListField, moveAt, newProject, removeAt, replaceAt, sectionNames } from "./EditorFields";
+
+export const editorSections = [
+  ["identity", "Identity"],
+  ["projects", "Projects"],
+  ["experience", "Experience"],
+  ["about", "About"],
+  ["contact", "Contact"],
+  ["layout", "Layout"],
+  ["assets", "Assets"],
+  ["ownership", "Ownership"],
+] as const;
+
+export type EditorSection = typeof editorSections[number][0];
+
+type Image = NonNullable<PortfolioContent["identity"]["avatar"]>;
+type SetField = <K extends keyof PortfolioContent>(key: K, value: PortfolioContent[K] | ((previous: PortfolioContent[K]) => PortfolioContent[K])) => void;
+
+export interface AssetControls {
+  assets: OwnerAsset[];
+  uploading: boolean;
+  busy: boolean;
+  onUpload: (file: File) => Promise<OwnerAsset | undefined>;
+}
+
+function Add({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
+  return <button className="fv-button fv-add" type="button" onClick={onClick} disabled={disabled}><span aria-hidden="true">+</span>{children}</button>;
+}
+
+export function AssetPreview({ asset, alt }: { asset: OwnerAsset; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed
+    ? <p className="fv-hint" role="status">This image could not be displayed.</p>
+    : <img src={`/media/${asset.id}`} alt={alt} width={asset.width} height={asset.height} onError={() => setFailed(true)} />;
+}
+
+function ImageEditor({
+  label,
+  selection,
+  setSelection,
+  media,
+}: {
+  label: string;
+  selection?: Image;
+  setSelection: (value: Image | undefined) => void;
+  media: AssetControls;
+}) {
+  const selectedAsset = media.assets.find((asset) => asset.id === selection?.assetId);
+  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const asset = await media.onUpload(file);
+    if (asset) setSelection({ assetId: asset.id, alt: selection?.alt || "" });
+  };
+
+  return (
+    <div className="fv-image-editor">
+      {selectedAsset && (
+        <AssetPreview key={selectedAsset.id} asset={selectedAsset} alt={selection?.alt || ""} />
+      )}
+      <label className="fv-field">
+        <span>{label}</span>
+        <select value={selection?.assetId ?? ""} onChange={(event) => setSelection(event.target.value ? { assetId: event.target.value, alt: selection?.alt || "" } : undefined)}>
+          <option value="">No image</option>
+          {media.assets.map((asset, index) => <option key={asset.id} value={asset.id}>Image {index + 1} ({asset.width} × {asset.height})</option>)}
+        </select>
+      </label>
+      <label className="fv-upload fv-button">
+        <span>{media.uploading ? "Processing image…" : "Upload an image"}</span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={media.busy || media.assets.length >= 8} />
+      </label>
+      {selection && (
+        <Field
+          label="Image description"
+          value={selection.alt}
+          onChange={(alt) => setSelection({ ...selection, alt })}
+          maxLength={240}
+          hint="Describe what someone would miss if they couldn’t see this image."
+        />
+      )}
+    </div>
+  );
+}
+
+function Identity({ draft, setField, media }: { draft: PortfolioContent; setField: SetField; media: AssetControls }) {
+  const { identity } = draft;
+  const set = (key: keyof PortfolioContent["identity"], value: string | Image | undefined) => setField("identity", (previous) => ({ ...previous, [key]: value }));
+  return <>
+    <div className="fv-editor-inputs">
+      <Field label="Display name" value={identity.name} onChange={(value) => set("name", value)} maxLength={80} />
+      <Field label="Professional role" value={identity.role} onChange={(value) => set("role", value)} maxLength={100} />
+      <Field label="Positioning statement" value={identity.positioning} onChange={(value) => set("positioning", value)} maxLength={160} placeholder="The one idea you want visitors to remember" multiline />
+      <Field label="Introduction" value={identity.introduction} onChange={(value) => set("introduction", value)} maxLength={1200} placeholder="A short introduction to you and your work" multiline />
+      <Field label="Availability" value={draft.availability} onChange={(value) => setField("availability", value)} maxLength={100} hint="Leave empty to omit this line." />
+    </div>
+    <ImageEditor label="Portrait or identity image" selection={identity.avatar} setSelection={(value) => set("avatar", value)} media={media} />
+  </>;
+}
+
+function Projects({ draft, setField, media }: { draft: PortfolioContent; setField: SetField; media: AssetControls }) {
+  const { projects } = draft;
+  type Project = PortfolioContent["projects"][number];
+  const update = (id: string, changes: Partial<Project> | ((previous: Project) => Partial<Project>)) => setField("projects", (previous) => previous.map((item) => (
+    item.id === id ? { ...item, ...(typeof changes === "function" ? changes(item) : changes) } : item
+  )));
+  const narratives = [
+    ["Problem and constraints", "problem"],
+    ["Your specific contribution", "contribution"],
+    ["Technical or design decisions", "decisions"],
+    ["Outcomes", "outcomes"],
+    ["Lessons or next steps", "lessons"],
+  ] as const;
+  const [featureError, setFeatureError] = useState("");
+  return <>
+    <p className="fv-hint">Feature up to three projects. Use the problem, decisions, and outcomes to tell the story of each case study.</p>
+    {projects.map((project, index) => (
+      <EditorCard key={project.id} title={project.title || `Project ${index + 1}`} onRemove={() => setField("projects", removeAt(projects, index))}>
+        <div className="fv-editor-inputs">
+          <Field label="Project title" value={project.title} onChange={(title) => update(project.id, { title })} maxLength={100} />
+          <label className="fv-field"><span>Case study URL slug</span><input value={project.slug} onChange={(event) => update(project.id, { slug: event.target.value })} onBlur={(event) => update(project.id, { slug: normalizeSlug(event.target.value) })} maxLength={32} autoCapitalize="none" spellCheck={false} /></label>
+          <Field label="Project summary" value={project.summary} onChange={(summary) => update(project.id, { summary })} maxLength={360} multiline />
+          <Field label="Project role" value={project.role} onChange={(role) => update(project.id, { role })} maxLength={100} />
+          <Field label="Project dates" value={project.dates} onChange={(dates) => update(project.id, { dates })} maxLength={80} />
+          <ListField label="Technologies" value={project.technologies} onChange={(technologies) => update(project.id, { technologies })} maxLength={480} hint="One technology per line." />
+          {narratives.map(([label, key]) => <Field key={key} label={label} value={project[key]} onChange={(value) => update(project.id, { [key]: value })} maxLength={1800} multiline />)}
+          <Field label="Live project URL" value={project.liveUrl} onChange={(liveUrl) => update(project.id, { liveUrl })} maxLength={400} type="url" />
+          <Field label="Source URL" value={project.sourceUrl} onChange={(sourceUrl) => update(project.id, { sourceUrl })} maxLength={400} type="url" />
+          <Check checked={project.featured} onChange={(featured) => {
+            if (featured && projects.filter((item) => item.featured).length >= 3) {
+              setFeatureError("Up to three projects can be featured. Unfeature a project first.");
+              return;
+            }
+            setFeatureError("");
+            update(project.id, { featured });
+          }}>Feature this project</Check>
+        </div>
+        <div className="fv-image-list">
+          {project.images.map((image, imageIndex) => (
+            <ImageEditor key={imageIndex} label={imageIndex === 0 ? "Opening image" : `Gallery image ${imageIndex}`} selection={image} media={media} setSelection={(changed) => {
+              update(project.id, (current) => {
+                const position = current.images.findIndex((item) => item.assetId === image.assetId && item.alt === image.alt);
+                if (position < 0) return {};
+                return { images: changed ? replaceAt(current.images, position, changed) : removeAt(current.images, position) };
+              });
+            }} />
+          ))}
+          {project.images.length < 5 && <ImageEditor label={project.images.length ? "Add gallery image" : "Opening image"} media={media} setSelection={(image) => {
+            if (image) update(project.id, (current) => ({ images: [...current.images, image] }));
+          }} />}
+        </div>
+        {featureError && <p className="fv-error" role="alert">{featureError}</p>}
+      </EditorCard>
+    ))}
+    <Add onClick={() => setField("projects", [...projects, newProject(projects)])} disabled={projects.length >= 12}>Add project</Add>
+  </>;
+}
+
+function Experience({ draft, setField }: { draft: PortfolioContent; setField: SetField }) {
+  const { experiences } = draft;
+  return <>
+    {experiences.map((experience, index) => {
+      const update = (key: keyof typeof experience, value: string | string[]) => setField("experiences", replaceAt(experiences, index, { ...experience, [key]: value }));
+      return <EditorCard key={experience.id} title={experience.organisation || experience.role || `Experience ${index + 1}`} onRemove={() => setField("experiences", removeAt(experiences, index))}>
+        <div className="fv-editor-inputs">
+          <Field label="Organisation" value={experience.organisation} onChange={(value) => update("organisation", value)} maxLength={110} />
+          <Field label="Role" value={experience.role} onChange={(value) => update("role", value)} maxLength={100} />
+          <Field label="Dates" value={experience.dates} onChange={(value) => update("dates", value)} maxLength={80} />
+          <ListField label="Contributions" value={experience.contributions} onChange={(value) => update("contributions", value)} maxLength={1800} hint="One contribution per line." />
+        </div>
+      </EditorCard>;
+    })}
+    <Add onClick={() => setField("experiences", [...experiences, { id: crypto.randomUUID(), organisation: "", role: "", dates: "", contributions: [] }])} disabled={experiences.length >= 12}>Add experience</Add>
+  </>;
+}
+
+function About({ draft, setField }: { draft: PortfolioContent; setField: SetField }) {
+  const { capabilities, education } = draft;
+  return <>
+    <Field label="About you" value={draft.about} onChange={(value) => setField("about", value)} maxLength={1800} multiline />
+    <h3>Capabilities</h3>
+    {capabilities.map((capability, index) => (
+      <EditorCard key={capability.id} title={capability.label || `Capability ${index + 1}`} onRemove={() => setField("capabilities", removeAt(capabilities, index))}>
+        <div className="fv-editor-inputs">
+          <Field label="Capability name" value={capability.label} onChange={(label) => setField("capabilities", replaceAt(capabilities, index, { ...capability, label }))} maxLength={80} />
+          <ListField label="Skills" value={capability.skills} onChange={(skills) => setField("capabilities", replaceAt(capabilities, index, { ...capability, skills }))} maxLength={700} hint="One skill per line." />
+        </div>
+      </EditorCard>
+    ))}
+    <Add onClick={() => setField("capabilities", [...capabilities, { id: crypto.randomUUID(), label: "", skills: [] }])} disabled={capabilities.length >= 8}>Add capability group</Add>
+    <h3>Education</h3>
+    {education.map((entry, index) => {
+      const update = (key: keyof typeof entry, value: string) => setField("education", replaceAt(education, index, { ...entry, [key]: value }));
+      return <EditorCard key={entry.id} title={entry.organisation || entry.qualification || `Education ${index + 1}`} onRemove={() => setField("education", removeAt(education, index))}>
+        <div className="fv-editor-inputs">
+          <Field label="Institution" value={entry.organisation} onChange={(value) => update("organisation", value)} maxLength={110} />
+          <Field label="Qualification" value={entry.qualification} onChange={(value) => update("qualification", value)} maxLength={110} />
+          <Field label="Dates" value={entry.dates} onChange={(value) => update("dates", value)} maxLength={80} />
+          <Field label="Details" value={entry.description} onChange={(value) => update("description", value)} maxLength={600} multiline />
+        </div>
+      </EditorCard>;
+    })}
+    <Add onClick={() => setField("education", [...education, { id: crypto.randomUUID(), organisation: "", qualification: "", dates: "", description: "" }])} disabled={education.length >= 8}>Add education</Add>
+  </>;
+}
+
+function Contact({ draft, setField }: { draft: PortfolioContent; setField: SetField }) {
+  const { contact } = draft;
+  return <>
+    <Field label="Email address" value={contact.email} onChange={(email) => setField("contact", { ...contact, email })} maxLength={254} type="email" />
+    <Check checked={contact.showEmail} onChange={(showEmail) => setField("contact", { ...contact, showEmail })}>Show my email address publicly</Check>
+    <h3>Public links</h3>
+    {contact.links.map((link, index) => (
+      <EditorCard key={index} title={link.label || `Link ${index + 1}`} onRemove={() => setField("contact", { ...contact, links: removeAt(contact.links, index) })}>
+        <div className="fv-editor-inputs">
+          <Field label="Link label" value={link.label} onChange={(label) => setField("contact", { ...contact, links: replaceAt(contact.links, index, { ...link, label }) })} maxLength={60} />
+          <Field label="Link URL" value={link.url} onChange={(url) => setField("contact", { ...contact, links: replaceAt(contact.links, index, { ...link, url }) })} maxLength={400} type="url" />
+        </div>
+      </EditorCard>
+    ))}
+    <Add onClick={() => setField("contact", { ...contact, links: [...contact.links, { label: "", url: "" }] })} disabled={contact.links.length >= 8}>Add link</Add>
+  </>;
+}
+
+function Layout({ draft, setField }: { draft: PortfolioContent; setField: SetField }) {
+  const { sections } = draft;
+  return <>
+    <p className="fv-hint">Choose the order of sections and what’s included when you publish. A hidden section’s content stays in your draft.</p>
+    <ul className="fv-layout-list">
+      {sections.map((section, index) => (
+        <li key={section.key}>
+          <Check checked={section.visible} onChange={(visible) => setField("sections", replaceAt(sections, index, { ...section, visible }))}>{sectionNames[section.key]}</Check>
+          <div className="fv-actions">
+            <button type="button" className="fv-button fv-order" aria-label={`Move ${sectionNames[section.key]} up`} disabled={index === 0} onClick={() => setField("sections", moveAt(sections, index, -1))}><Icon name="down" className="fv-rotate-up" /></button>
+            <button type="button" className="fv-button fv-order" aria-label={`Move ${sectionNames[section.key]} down`} disabled={index === sections.length - 1} onClick={() => setField("sections", moveAt(sections, index, 1))}><Icon name="down" /></button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </>;
+}
+
+export function ContentEditor({ section, draft, setField, media }: { section: Exclude<EditorSection, "assets" | "ownership">; draft: PortfolioContent; setField: SetField; media: AssetControls; }) {
+  switch (section) {
+    case "identity": return <Identity draft={draft} setField={setField} media={media} />;
+    case "projects": return <Projects draft={draft} setField={setField} media={media} />;
+    case "experience": return <Experience draft={draft} setField={setField} />;
+    case "about": return <About draft={draft} setField={setField} />;
+    case "contact": return <Contact draft={draft} setField={setField} />;
+    case "layout": return <Layout draft={draft} setField={setField} />;
+  }
+}

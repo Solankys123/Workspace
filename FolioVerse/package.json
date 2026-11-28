@@ -1,0 +1,36 @@
+{
+  "name": "folioverse",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "node scripts/local.mjs dev",
+    "db:migrate": "node scripts/local.mjs migrate",
+    "check": "node scripts/local.mjs check",
+    "build": "node scripts/local.mjs build",
+    "preview": "node scripts/local.mjs preview",
+    "test": "node scripts/local.mjs test"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "14.4.9",
+    "@astrojs/react": "7.1.9",
+    "astro": "7.4.13",
+    "oxc-transform-react": "0.156.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@cloudflare/workers-types": "5.20261128.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3",
+    "wrangler": "4.169.0"
+  }
+}

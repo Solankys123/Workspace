@@ -1,0 +1,63 @@
+---
+export const prerender = true;
+import Base from '../layouts/Base.astro';
+import { PlatformHeader, PlatformFooter } from '../components/portfolio/Chrome';
+import { Icon } from '../components/portfolio/Icons';
+import { demoPortfolio } from '../fixtures/demo';
+
+const [lead, ...supporting] = demoPortfolio.projects;
+---
+<Base title="FolioVerse — A place for your best work" description="Build a portfolio with room for the stories behind your work. Start in private and publish when you’re ready.">
+  <PlatformHeader />
+  <main id="main-content">
+    <section class="wrap landing-hero">
+      <div>
+        <p class="fv-eyebrow landing-kicker"><span></span> Portfolio builder</p>
+        <h1>Your work.<br /><em>In focus.</em></h1>
+        <p class="landing-deck">Give your best work the space it deserves. Build an editorial portfolio, share the stories behind your projects, and publish when you’re ready.</p>
+        <div class="landing-actions">
+          <a class="fv-button fv-button-dark" href="/create">Create your portfolio <Icon name="arrow" /></a>
+          <a class="fv-button fv-button-outline" href="/demo">Explore the demo <Icon name="right" /></a>
+        </div>
+      </div>
+      <div class="landing-hero-card">
+        <img src="/demo/signal.webp" srcset="/demo/signal-small.webp 768w, /demo/signal.webp 1440w" sizes="(max-width: 800px) 90vw, 47vw" width="1440" height="810" alt={lead.images[0].alt} fetchpriority="high" decoding="async" />
+        <div class="landing-card-top">
+          <span class="fv-eyebrow">From the demo</span>
+          <Icon name="star" />
+        </div>
+        <div class="landing-card-bottom">
+          <div><p class="fv-eyebrow">Case study</p><strong>{lead.title}</strong></div>
+          <a href={'/demo/projects/' + lead.slug} aria-label={'Read the ' + lead.title + ' case study'}><Icon name="arrow" /></a>
+        </div>
+      </div>
+    </section>
+    <section class="landing-sample">
+      <div class="wrap">
+        <header class="landing-sample-head" data-entrance="">
+          <div><p class="fv-eyebrow">Studio Edition</p><h2>Show the <em>story.</em></h2></div>
+          <p>Give each project a case study of its own, with space for visuals, decisions, and what came out of the work.</p>
+        </header>
+        <div class="landing-sample-grid" data-entrance="">
+          {supporting.map((project) => <a href={'/demo/projects/' + project.slug}>
+            <div><img src={project.images[0].assetId} width="1120" height="630" alt={project.images[0].alt} loading="lazy" decoding="async" /></div>
+            <div class="landing-sample-caption"><strong>{project.title}</strong><Icon name="arrow" /></div>
+          </a>)}
+        </div>
+      </div>
+    </section>
+    <section class="wrap landing-process">
+      <p class="fv-eyebrow">From draft to published</p>
+      <h2>Make it yours.</h2>
+      <div class="landing-process-grid" data-entrance="">
+        <article><Icon name="lock" /><h3>Start in private</h3><p>Choose your address and save your recovery key to return to your Studio.</p></article>
+        <article><Icon name="book" /><h3>Build the story</h3><p>Add projects, experience, and images. Preview the page as you edit.</p></article>
+        <article><Icon name="link" /><h3>Share when ready</h3><p>Publish to a link anyone can open. Make it private again from Studio.</p></article>
+      </div>
+    </section>
+    <section class="landing-end">
+      <div class="wrap"><h2>Ready to <em>begin?</em></h2><a class="fv-button fv-button-dark" href="/create">Create your portfolio <Icon name="arrow" /></a></div>
+    </section>
+  </main>
+  <PlatformFooter />
+</Base>

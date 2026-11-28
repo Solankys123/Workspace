@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import { Unavailable } from '../components/portfolio/Chrome';
+
+Astro.response.status = 404;
+---
+<Base title="Page unavailable — FolioVerse" privatePage noIndex>
+  <Unavailable />
+</Base>
