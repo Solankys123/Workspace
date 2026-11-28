@@ -1,0 +1,9 @@
+---
+export const prerender = true;
+import Base from '../../layouts/Base.astro';
+import { Resume } from '../../components/portfolio/Resume';
+import { demoPortfolio } from '../../fixtures/demo';
+---
+<Base title="Résumé — Mira Vale" description="Print-friendly résumé for the fictional FolioVerse sample portfolio.">
+  <Resume content={demoPortfolio} basePath="/demo" demo />
+</Base>

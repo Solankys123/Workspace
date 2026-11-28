@@ -1,0 +1,20 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import { CaseStudy } from '../../../../components/portfolio/CaseStudy';
+import { Unavailable } from '../../../../components/portfolio/Chrome';
+import { getPublicPortfolio } from '../../../../server/read';
+
+const { slug = '', projectSlug } = Astro.params;
+const content = await getPublicPortfolio(slug);
+const visibleProjects = content?.sections.some((section) => section.key === 'work' && section.visible) ? content.projects : [];
+const index = visibleProjects.findIndex((project) => project.slug === projectSlug);
+const project = visibleProjects[index];
+const next = index >= 0 ? visibleProjects[index + 1] : undefined;
+const basePath = '/u/' + encodeURIComponent(slug);
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+if (!project) Astro.response.status = 404;
+---
+<Base title={project ? project.title + ' — ' + content?.identity.name : 'Page unavailable — FolioVerse'} description={project?.summary} canonical={project && Astro.site ? new URL(basePath + '/projects/' + encodeURIComponent(project.slug), Astro.site).href : undefined} privatePage noIndex={!project}>
+  {project ? <CaseStudy project={project} next={next} basePath={basePath} /> : <Unavailable />}
+</Base>

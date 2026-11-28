@@ -1,0 +1,5 @@
+---
+import AccessFrame from "../components/studio/AccessFrame.astro";
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+<AccessFrame mode="create" />

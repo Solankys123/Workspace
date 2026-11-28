@@ -1,0 +1,19 @@
+---
+export const prerender = true;
+import Base from '../../../layouts/Base.astro';
+import { CaseStudy } from '../../../components/portfolio/CaseStudy';
+import { demoPortfolio } from '../../../fixtures/demo';
+import type { PortfolioContent } from '../../../shared/schema';
+type Project = PortfolioContent['projects'][number];
+export function getStaticPaths() {
+  return demoPortfolio.projects.map((project, i) => ({
+    params: { projectSlug: project.slug },
+    props: { project, next: demoPortfolio.projects[i + 1] },
+  }));
+}
+interface Props { project: Project; next?: Project }
+const { project, next } = Astro.props;
+---
+<Base title={project.title + ' — Mira Vale'} description={project.summary}>
+  <CaseStudy project={project} next={next} basePath="/demo" demo />
+</Base>

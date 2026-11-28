@@ -1,0 +1,107 @@
+---
+import '../styles/global.css';
+import '../styles/public.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  canonical?: string;
+  privatePage?: boolean;
+  noIndex?: boolean;
+  className?: string;
+}
+
+const { title, description, canonical, privatePage, noIndex, className } = Astro.props;
+if (privatePage) Astro.response.headers.set('Cache-Control', 'private, no-store');
+const socialImage = Astro.site ? new URL('/brand/social.png', Astro.site).href : '/brand/social.png';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f2ea" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    {noIndex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:image" content={socialImage} />
+    <link rel="icon" type="image/svg+xml" href="/brand/mark.svg" />
+    <link rel="preload" href="/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+  </head>
+  <body class={className}>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <slot />
+    <script>
+      const root = document.documentElement;
+      function preference() {
+        try { return localStorage.getItem('folioverse-reduce-motion') === 'yes'; }
+        catch { return false; }
+      }
+
+      function setMotionPreference(reduced: boolean) {
+        root.toggleAttribute('data-reduce-motion', reduced);
+        const osPreference = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]').forEach((button) => {
+          button.setAttribute('aria-pressed', String(osPreference || reduced));
+          button.disabled = osPreference;
+          button.textContent = osPreference ? 'Reduce motion (device)' : 'Reduce motion';
+          button.setAttribute('aria-label', button.textContent);
+          button.hidden = false;
+        });
+      }
+      setMotionPreference(preference());
+      document.querySelectorAll<HTMLButtonElement>('[data-print]').forEach((button) => { button.hidden = false; });
+      matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => setMotionPreference(preference()));
+
+      document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        if (event.target.closest('[data-motion-toggle]')) {
+          const reduced = !root.hasAttribute('data-reduce-motion');
+          try { localStorage.setItem('folioverse-reduce-motion', reduced ? 'yes' : 'no'); }
+          catch { /* A storage policy can restrict persistence; the current page still respects the choice. */ }
+          setMotionPreference(reduced);
+        }
+        if (event.target.closest('[data-print]')) window.print();
+        if (event.target.closest('.public-menu a')) event.target.closest('details')?.removeAttribute('open');
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        document.querySelectorAll<HTMLDetailsElement>('.public-menu[open]').forEach((menu) => {
+          menu.open = false;
+          menu.querySelector('summary')?.focus();
+        });
+      });
+
+      const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+      const chapters = document.querySelectorAll<HTMLElement>('[data-chapter]');
+      if (typeof IntersectionObserver !== 'undefined') {
+        const main = document.querySelector('[data-section-nav]');
+        const visible = new Map<Element, number>();
+        const spy = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => visible.set(entry.target, entry.intersectionRatio));
+          const current = [...visible].filter((entry) => entry[1] > 0).sort((a, b) => b[1] - a[1])[0]?.[0].id;
+          main?.querySelectorAll<HTMLAnchorElement>('a').forEach((link) => {
+            if (link.hash === '#' + current) link.setAttribute('aria-current', 'location');
+            else link.removeAttribute('aria-current');
+          });
+        }, { rootMargin: '-16% 0px -39% 0px', threshold: [0, 0.15, 0.5, 0.9] });
+        chapters.forEach((chapter) => spy.observe(chapter));
+        if (motion.matches && !preference()) {
+          const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              entry.target.classList.add('has-arrived');
+              observer.unobserve(entry.target);
+            });
+          }, { rootMargin: '0px 0px -8% 0px' });
+          document.querySelectorAll('[data-entrance]').forEach((item) => observer.observe(item));
+        }
+      }
+    </script>
+  </body>
+</html>

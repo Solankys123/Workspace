@@ -1,0 +1,151 @@
+import { z } from 'zod';
+
+const words = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const reserved = new Set([
+  'admin', 'api', 'assets', 'create', 'demo', 'help', 'login', 'media', 'recover',
+  'robots', 'sitemap', 'studio', 'support', 'www',
+]);
+
+export function normalizeSlug(value: string) {
+  return value.trim().toLowerCase();
+}
+
+export const projectSlugSchema = z.string().transform(normalizeSlug).pipe(
+  z.string().min(3).max(32).regex(words, 'Use lowercase letters, numbers, and single hyphens.'),
+);
+
+export const slugSchema = projectSlugSchema.refine((slug) => !reserved.has(slug), 'Choose a different URL slug.');
+
+const required = (max: number) => z.string().trim().min(1, 'This field is required.').max(max);
+const text = (max: number) => z.string().trim().max(max);
+const key = z.string().min(1).max(64).regex(/^[a-zA-Z0-9_-]+$/);
+const assetId = z.string().min(12).max(64).regex(/^[a-zA-Z0-9_-]+$/);
+const altImage = z.strictObject({ assetId, alt: required(240) });
+
+const website = text(400).refine((value) => {
+  if (!/^https?:\/\//i.test(value) || /[\u0000-\u0020\u007f\\]/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}, 'Enter a complete HTTP or HTTPS link.');
+
+const optionalWebsite = z.union([z.literal(''), website]);
+const project = z.strictObject({
+  id: key,
+  slug: projectSlugSchema,
+  title: required(110),
+  summary: text(360),
+  role: text(100),
+  dates: text(80),
+  technologies: z.array(required(50)).max(12),
+  problem: text(1800),
+  contribution: text(1800),
+  decisions: text(1800),
+  outcomes: text(1800),
+  lessons: text(1800),
+  images: z.array(altImage).max(5),
+  liveUrl: optionalWebsite,
+  sourceUrl: optionalWebsite,
+  featured: z.boolean(),
+});
+
+export const sectionKeys = ['work', 'experience', 'about', 'contact'] as const;
+
+export const contentSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  identity: z.strictObject({
+    name: required(80),
+    role: required(100),
+    positioning: text(160),
+    introduction: text(1200),
+    avatar: altImage.optional(),
+  }),
+  contact: z.strictObject({
+    email: z.union([z.literal(''), z.email().max(254)]),
+    showEmail: z.boolean(),
+    links: z.array(z.strictObject({ label: required(60), url: website })).max(8),
+  }),
+  availability: text(110),
+  projects: z.array(project).max(12),
+  experiences: z.array(z.strictObject({
+    id: key, organisation: required(110), role: required(100), dates: text(80),
+    contributions: z.array(required(500)).max(6),
+  })).max(12),
+  capabilities: z.array(z.strictObject({
+    id: key, label: required(80), skills: z.array(required(60)).max(12),
+  })).max(8),
+  education: z.array(z.strictObject({
+    id: key, organisation: required(110), qualification: required(110), dates: text(80),
+    description: text(600),
+  })).max(8),
+  about: text(1800),
+  sections: z.array(z.strictObject({
+    key: z.enum(sectionKeys),
+    visible: z.boolean(),
+  })).length(sectionKeys.length),
+}).superRefine((content, context) => {
+  function issue(path: string[], message: string) {
+    context.addIssue({ code: 'custom', path, message });
+  }
+
+  if (new Set(content.sections.map((section) => section.key)).size !== sectionKeys.length) {
+    issue(['sections'], 'Use each section exactly once.');
+  }
+  if (new Set(content.projects.map((item) => item.slug)).size !== content.projects.length) {
+    issue(['projects'], 'Use a distinct URL slug for each project.');
+  }
+  for (const field of ['projects', 'experiences', 'capabilities', 'education'] as const) {
+    if (new Set(content[field].map(({ id }) => id)).size !== content[field].length) {
+      issue([field], 'Each entry needs a unique ID.');
+    }
+  }
+  if (content.projects.filter((item) => item.featured).length > 3) {
+    issue(['projects'], 'Feature up to three projects.');
+  }
+  if (new TextEncoder().encode(JSON.stringify(content)).length > 65_536) {
+    issue([], 'Shorten this portfolio to save it within the 64 KiB content limit.');
+  }
+});
+
+export type PortfolioContent = z.infer<typeof contentSchema>;
+
+export function emptyPortfolio(name = '', role = ''): PortfolioContent {
+  return {
+    schemaVersion: 1,
+    identity: { name, role, positioning: '', introduction: '' },
+    contact: { email: '', showEmail: false, links: [] },
+    availability: '',
+    projects: [],
+    experiences: [],
+    capabilities: [],
+    education: [],
+    about: '',
+    sections: sectionKeys.map((key) => ({ key, visible: true })),
+  };
+}
+
+export function publicSnapshot(content: PortfolioContent): PortfolioContent {
+  const visible = (key: typeof sectionKeys[number]) =>
+    content.sections.some((section) => section.key === key && section.visible);
+
+  return {
+    ...content,
+    projects: visible('work') ? content.projects : [],
+    experiences: visible('experience') ? content.experiences : [],
+    about: visible('about') ? content.about : '',
+    capabilities: visible('about') ? content.capabilities : [],
+    education: visible('about') ? content.education : [],
+    contact: visible('contact')
+      ? { ...content.contact, email: content.contact.showEmail ? content.contact.email : '' }
+      : { email: '', showEmail: false, links: [] },
+  };
+}
+
+export function assetIds(content: PortfolioContent): string[] {
+  const images = content.projects.flatMap((item) => item.images);
+  if (content.identity.avatar) images.push(content.identity.avatar);
+  return [...new Set(images.map(({ assetId }) => assetId))];
+}

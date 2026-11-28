@@ -1,0 +1,11 @@
+---
+import Base from "../../layouts/Base.astro";
+import Studio from "../../components/studio/Studio";
+import "../../components/studio/studio.css";
+
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+<Base title="Portfolio Studio — FolioVerse" privatePage noIndex>
+  <Studio client:load />
+  <noscript><p class="fv-studio-message">Enable JavaScript to use Portfolio Studio.</p></noscript>
+</Base>

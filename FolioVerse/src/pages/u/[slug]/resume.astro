@@ -1,0 +1,16 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { Resume } from '../../../components/portfolio/Resume';
+import { Unavailable } from '../../../components/portfolio/Chrome';
+import { getPublicPortfolio } from '../../../server/read';
+
+const slug = Astro.params.slug ?? '';
+const content = await getPublicPortfolio(slug);
+const basePath = '/u/' + encodeURIComponent(slug);
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+if (!content) Astro.response.status = 404;
+---
+<Base title={content ? 'Résumé — ' + content.identity.name : 'Page unavailable — FolioVerse'} canonical={content && Astro.site ? new URL(basePath + '/resume', Astro.site).href : undefined} privatePage noIndex={!content}>
+  {content ? <Resume content={content} basePath={basePath} /> : <Unavailable />}
+</Base>

@@ -1,0 +1,89 @@
+@font-face {
+  font-family: Manrope;
+  src: url('/fonts/manrope.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  --paper: #f4f2ea;
+  --ink: #171b16;
+  --deep: #151a16;
+  --lime: #d8ed64;
+  --muted: #586152;
+  --on-dark: #f2f4eb;
+  --muted-dark: #b6bfb1;
+  --line: #d4d7c9;
+  --dark-line: #3b473b;
+  --gutter: clamp(20px, 4.4vw, 64px);
+  --width: 1448px;
+  --sans: Manrope, system-ui, sans-serif;
+  --editorial: 'Instrument Serif', Georgia, serif;
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 0; }
+body, button, input, textarea, select { font-family: var(--sans); }
+button, input, textarea, select { font-size: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+img { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
+::selection { color: var(--ink); background: var(--lime); }
+[hidden] { display: none !important; }
+
+.wrap {
+  width: min(100%, var(--width));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.a11y-only, .skip-link:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link:focus {
+  position: fixed;
+  inset: 10px auto auto 10px;
+  z-index: 99;
+  padding: 12px 20px;
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--lime);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+html[data-reduce-motion] { scroll-behavior: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce-motion] *::after {
+  animation-duration: .01ms !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}

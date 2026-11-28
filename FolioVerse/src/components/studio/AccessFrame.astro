@@ -1,0 +1,32 @@
+---
+import Base from "../../layouts/Base.astro";
+import { Icon } from "../portfolio/Icons";
+import AccessForm from "./AccessForm";
+import "./studio.css";
+
+interface Props {
+  mode: "create" | "recover";
+}
+const { mode } = Astro.props;
+const creating = mode === "create";
+---
+<Base title={creating ? "Create a portfolio — FolioVerse" : "Recover a portfolio — FolioVerse"} privatePage noIndex>
+  <div class="fv-access">
+    <header class="fv-access-header">
+      <a class="fv-wordmark" href="/"><Icon name="star" /> FolioVerse</a>
+      <a class="fv-header-link" href={creating ? "/demo" : "/studio"}>{creating ? "View demo" : "Back to Studio"} <Icon name="arrow" /></a>
+    </header>
+    <main class="fv-access-grid" id="main-content">
+      <aside class="fv-access-art" aria-labelledby="fv-access-art-heading">
+        <p class="fv-eyebrow">Studio Edition</p>
+        <div class="fv-orbit" aria-hidden="true"><div></div><div></div><div></div><Icon name="star" /></div>
+        <h2 id="fv-access-art-heading">A place for<br />work that matters.</h2>
+        <p>Shape your portfolio in private. Share it when you’re ready.</p>
+      </aside>
+      <section class="fv-access-panel">
+        <AccessForm mode={mode} client:load />
+        <noscript><p>Enable JavaScript to {creating ? "create your portfolio" : "recover your portfolio"}.</p></noscript>
+      </section>
+    </main>
+  </div>
+</Base>

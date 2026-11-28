@@ -1,0 +1,13 @@
+# Optional Cloudflare deployment
+
+The local workflow is complete without deployment. A future deployment requires a Cloudflare account, an assigned D1 database, and an HTTPS route. Confirm the current Workers and D1 terms and limits before creating resources. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) · [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/)
+
+1. Create a D1 database in the intended environment. Use its assigned ID for the `DB` binding in your deployment configuration. The repository’s database ID is reserved for local emulation.
+2. Apply the SQL migrations to the intended remote database after verifying the target account and database. Keep this command separate from local migration. `npx wrangler d1 migrations apply folioverse --remote` uses the database chosen in the active Wrangler configuration.
+3. Configure the intended HTTPS route before deployment. The source configuration disables workers.dev and preview URLs. Leave `LOCAL_HTTP` unset. Build for the target with `npm run build`, then inspect `dist/server/wrangler.json` for the target D1 binding and static assets. [Astro Cloudflare adapter](https://docs.astro.build/en/guides/integrations-guide/cloudflare/)
+4. Deploy only after making a deliberate release decision. Recheck security headers, Secure cookies, registration controls, the published and private resource paths, and access through an anonymous browser with the intended HTTPS hostname.
+5. Review Worker CPU, D1 operations and capacity, and request rates using representative data. Keep `REGISTRATION_OPEN` false until you explicitly open creation. Review the rate limits, the 100-profile capacity, and the 8-image, 1.5 MiB per-profile storage budget. If additional bot protection becomes necessary, validate the challenge on the server before enabling public creation. [Turnstile server-side validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
+
+Free-tier caps can interrupt availability, and deployment performance needs measurement in the target environment. The application keeps all real profile responses out of shared caches, including published HTML and media.
+
+The deployed rate limits are eight creations per hour, 12 recovery attempts per 15 minutes, and 60 slug checks per minute per source IP. Each profile can make 90 owner writes and 16 image uploads per minute. D1 stores expiring, hashed source buckets. Seven images can be attached to a saved version, with space reserved for an eighth upload during replacement. Each upload is limited to 200 KiB and 1600 pixels on its longest edge. The Worker validates the still-WebP container and dimensions. Browsers decode the image pixels.
