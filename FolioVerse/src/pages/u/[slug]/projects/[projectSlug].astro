@@ -17,5 +17,5 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 if (!project) Astro.response.status = 404;
 ---
 <Base title={project ? project.title + ' — ' + content?.identity.name : 'Page unavailable — FolioVerse'} description={project?.summary} canonical={project && Astro.site ? new URL(basePath + '/projects/' + encodeURIComponent(project.slug), Astro.site).href : undefined} privatePage noIndex={!project}>
-  {project && content ? <CaseStudy project={project} next={next} basePath={basePath} view={portfolioView(content, Astro.url.searchParams.get('view'))} /> : <Unavailable />}
+  {project && content ? <CaseStudy project={project} next={next} basePath={basePath} presentation={content.presentation} view={portfolioView(content, Astro.url.searchParams.get('view'))} /> : <Unavailable />}
 </Base>
