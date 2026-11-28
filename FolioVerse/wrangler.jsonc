@@ -3,23 +3,16 @@
   "name": "folioverse",
   "main": "@astrojs/cloudflare/entrypoints/server",
   "compatibility_date": "2026-11-28",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
-  "workers_dev": true,
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
   "preview_urls": false,
-  "dev": {
-    "ip": "127.0.0.1",
-    "port": 4321
-  },
-  "vars": {
-    "REGISTRATION_OPEN": "false"
-  },
+  "dev": { "ip": "127.0.0.1", "port": 4321 },
+  "vars": { "REGISTRATION_OPEN": "false" },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "folioverse",
-      "database_id": "3eb5d5b0-1099-424d-824d-9061e971a78a",
+      "database_id": "00000000-0000-4000-8000-000000000001",
       "migrations_dir": "migrations"
     }
   ]
