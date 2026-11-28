@@ -1,5 +1,5 @@
 import {execFileSync} from "node:child_process";
-import {mkdirSync,cpSync,existsSync,rmSync} from "node:fs";
+import {mkdirSync,cpSync,existsSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 const root=fileURLToPath(new URL("../",import.meta.url));
@@ -16,4 +16,5 @@ for(const [src,to] of files)cpSync(join(modules,src),join(dest,to));
 for(const name of ["tesseract-core","tesseract-core-simd","tesseract-core-lstm","tesseract-core-simd-lstm"])for(const suffix of [".wasm.js",".wasm"]){const source=join(modules,"tesseract.js-core",name+suffix);if(existsSync(source))cpSync(source,join(dest,name+suffix));}
 for(const name of ["cmaps","standard_fonts","wasm","iccs"]){const source=join(modules,"pdfjs-dist",name);if(existsSync(source))cpSync(source,join(dest,name),{recursive:true});}
 for(const [pkg,name] of [["pdfjs-dist","PDFJS"],["tesseract.js","TESSERACT"],["tesseract.js-core","TESSERACT-CORE"],["@tesseract.js-data/eng","ENG-DATA"]]){for(const file of ["LICENSE","LICENSE.md","LICENSE.txt","NOTICE"]){const src=join(modules,pkg,file);if(existsSync(src))cpSync(src,join(dest,name+"-"+file));}}
+writeFileSync(join(dest,"pdf-loader.mjs"),`import * as pdf from "./pdf.min.mjs"; window.dispatchEvent(new CustomEvent("fv-pdf-ready",{detail:pdf}));`);
 console.log("Local résumé tools ready.");
