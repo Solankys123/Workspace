@@ -105,7 +105,7 @@ function ImageEditor({
 }) {
   return (
     <AssetPicker label={label} kind="image" media={media} assetId={selection?.assetId} alt={selection?.alt}
-      setAssetId={(assetId) => setSelection(assetId ? { assetId, alt: selection?.alt ?? "" } : undefined)}>
+      setAssetId={(assetId) => setSelection(assetId ? { assetId, alt: selection?.alt || label } : undefined)}>
       {selection && (
         <Field
           label="Image description"
@@ -149,15 +149,15 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
   ] as const;
   const [featureError, setFeatureError] = useState("");
   return <>
-    <p className="fv-hint">Feature up to three projects. Use the problem, decisions, and outcomes to tell the story of each case study.</p>
+    <p className="fv-hint">Start with a project title and short summary. Expand a project to edit it. Everything else is optional. Feature up to three projects.</p>
     {projects.map((project, index) => (
-      <EditorCard key={project.id} title={project.title || `Project ${index + 1}`} onRemove={() => setField("projects", removeAt(projects, index))}>
+      <EditorCard key={project.id} title={project.title || `Project ${index + 1}`} initiallyOpen={index === 0 || project.title === "Untitled project"} onRemove={() => setField("projects", removeAt(projects, index))}>
         <div className="fv-editor-inputs">
           <Field label="Project title" value={project.title} onChange={(title) => update(project.id, { title })} maxLength={110} />
           <label className="fv-field"><span>Case study URL slug</span><input value={project.slug} onChange={(event) => update(project.id, { slug: event.target.value })} onBlur={(event) => update(project.id, { slug: normalizeSlug(event.target.value) })} maxLength={32} autoCapitalize="none" spellCheck={false} /></label>
-          <Field label="Project summary" value={project.summary} onChange={(summary) => update(project.id, { summary })} maxLength={360} multiline />
-          <Field label="Project role" value={project.role} onChange={(role) => update(project.id, { role })} maxLength={100} />
-          <Field label="Project dates" value={project.dates} onChange={(dates) => update(project.id, { dates })} maxLength={80} />
+          <Field placeholder="What does this project do, and who is it for?" label="Project summary" value={project.summary} onChange={(summary) => update(project.id, { summary })} maxLength={360} multiline />
+          <Field placeholder="e.g. Developer, designer, analyst" label="Project role" value={project.role} onChange={(role) => update(project.id, { role })} maxLength={100} />
+          <Field placeholder="e.g. Jan 2026 – Mar 2026" label="Project dates" value={project.dates} onChange={(dates) => update(project.id, { dates })} maxLength={80} />
           <ListField label="Technologies" value={project.technologies} onChange={(technologies) => update(project.id, { technologies })} maxLength={480} hint="One technology per line." />
           {narratives.map(([label, key]) => <Field key={key} label={label} value={project[key]} onChange={(value) => update(project.id, { [key]: value })} maxLength={1800} multiline />)}
           <fieldset className="fv-project-workflow">
@@ -172,8 +172,8 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
           </fieldset>
           <fieldset className="fv-project-workflow">
             <legend>Project links</legend>
-            <Field label="GitHub repository / Source code URL" value={project.sourceUrl} onChange={(sourceUrl) => update(project.id, { sourceUrl })} maxLength={400} type="url" hint="Optional. Paste the public GitHub repository or other source/project URL, including https://." />
-            <Field label="Live website / Demo URL" value={project.liveUrl} onChange={(liveUrl) => update(project.id, { liveUrl })} maxLength={400} type="url" hint="Optional. Paste the deployed application URL, including https://. Empty links are hidden." />
+            <Field placeholder="https://github.com/username/repository" label="GitHub repository / Source code URL" value={project.sourceUrl} onChange={(sourceUrl) => update(project.id, { sourceUrl })} maxLength={400} type="url" hint="Optional. Paste the public GitHub repository or other source/project URL, including https://." />
+            <Field placeholder="https://your-project.example.com" label="Live website / Demo URL" value={project.liveUrl} onChange={(liveUrl) => update(project.id, { liveUrl })} maxLength={400} type="url" hint="Optional. Paste the deployed application URL, including https://. Empty links are hidden." />
           </fieldset>
           <Check checked={project.featured} onChange={(featured) => {
             if (featured && projects.filter((item) => item.featured).length >= 3) {
