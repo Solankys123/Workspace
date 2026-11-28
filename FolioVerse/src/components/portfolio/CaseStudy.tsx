@@ -37,8 +37,8 @@ export function CaseStudy({ project, next, basePath, demo = false, immersive = f
           <ProjectLinks project={project} className="pf-case-links" />
           {project.technologies.length > 0 && <ul className="pf-case-tech" aria-label="Technology stack">{project.technologies.map(tech => <li key={tech}>{tech}</li>)}</ul>}
         </header>
-        {hero ? <figure className="pf-case-hero-image">
-          <a className="pf-case-media-link" href={hero.assetId.startsWith("/demo/") ? hero.assetId : `/media/${encodeURIComponent(hero.assetId)}`} target="_blank" rel="noopener noreferrer" aria-label="Open full-size project cover"><ProjectImage media={hero} eager /></a>
+        {hero ? <figure className="pf-case-hero-image pf-device-frame">
+          <a className="pf-case-media-link" data-gallery-image="" href={hero.assetId.startsWith("/demo/") ? hero.assetId : `/media/${encodeURIComponent(hero.assetId)}`} target="_blank" rel="noopener noreferrer" aria-label="Open full-size project cover"><ProjectImage media={hero} eager /></a>
           {hero.alt && <figcaption>{hero.alt}</figcaption>}
         </figure> :
           <div className="pf-case-type" aria-hidden="true"><Icon name="star" /></div>}
@@ -52,7 +52,7 @@ export function CaseStudy({ project, next, basePath, demo = false, immersive = f
           <span><span className="fv-eyebrow">Next project</span><strong>{next.title}</strong></span><Icon name="arrow" />
         </a>}
       </main>
-      <DetailFooter />
+      <dialog id="fv-gallery-dialog" aria-label="Full-screen project image"><button type="button" data-gallery-close>Close ×</button><img alt="" data-gallery-full/><div className="fv-gallery-controls"><button type="button" data-gallery-prev>Previous</button><button type="button" data-gallery-zoom>Zoom</button><button type="button" data-gallery-next>Next</button></div></dialog><DetailFooter />
     </div>
   );
 }
