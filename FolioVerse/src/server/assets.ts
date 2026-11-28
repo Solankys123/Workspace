@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { ApiError, privateHeaders, readBody, unavailable } from "./http";
-import { getSession, hasSession, type OwnerSession } from "./owner";
+import { requestSessionDigest, hasSession, type OwnerSession } from "./owner";
 import { readOwnerRecord } from "./read";
 import { mediaLimits, type AssetKind } from "../shared/media";
 import { inspectWebp } from "./webp";
@@ -21,7 +21,7 @@ interface AssetRow extends AssetMetadata {
 interface AssetStore {
   add(owner: OwnerSession, kind: AssetKind, bytes: Uint8Array<ArrayBuffer>, size: Pick<AssetMetadata, "width" | "height">): Promise<AssetMetadata>;
   remove(owner: OwnerSession, id: string): Promise<void>;
-  read(id: string, owner: OwnerSession | null): Promise<AssetRow | null>;
+  read(id: string, digest: string, metadataOnly: boolean): Promise<AssetRow | null>;
 }
 
 const assetStore: AssetStore = {
@@ -61,15 +61,15 @@ const assetStore: AssetStore = {
     throw new ApiError(409, "This image still belongs to the saved draft or the published version.");
   },
 
-  read(id, owner) {
+  read(id, digest, metadataOnly) {
     return db.prepare(`
-      SELECT a.id, a.kind, a.width, a.height, a.byte_count AS bytes, a.mime, a.body FROM assets AS a
+      SELECT a.id, a.kind, a.width, a.height, a.byte_count AS bytes, a.mime, ${metadataOnly ? 'NULL AS body' : 'a.body'} FROM assets AS a
       JOIN portfolios AS p ON p.id = a.portfolio_id
       WHERE a.id = ? AND (
-        (p.id = ? AND ${hasSession("p.id")})
+        (${hasSession("p.id")})
         OR (p.visibility = 'public' AND EXISTS (SELECT 1 FROM json_each(p.published_assets) WHERE value = a.id))
       )
-    `).bind(id, owner?.portfolioId ?? "", owner?.digest ?? "", Date.now()).first<AssetRow>();
+    `).bind(id, digest, Date.now()).first<AssetRow>();
   },
 };
 
@@ -94,7 +94,7 @@ export function removeImage(owner: OwnerSession, id: string) {
 
 export async function serveImage(request: Request, id?: string) {
   if (!id || !idPattern.test(id)) return unavailable();
-  const asset = await assetStore.read(id, await getSession(request));
+  const asset = await assetStore.read(id, await requestSessionDigest(request), request.method === "HEAD");
   if (!asset) return unavailable();
   const headers = {
     ...privateHeaders,
