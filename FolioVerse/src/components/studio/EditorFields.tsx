@@ -17,6 +17,7 @@ export function Field({
   hint,
   type = "text",
   multiline,
+  suggestions,
 }: {
   label: string;
   value: string;
@@ -26,6 +27,7 @@ export function Field({
   hint?: string;
   type?: "text" | "email" | "url";
   multiline?: boolean;
+  suggestions?: readonly string[];
 }) {
   const id = useId();
   const description = hint ? id + "-hint" : undefined;
@@ -35,8 +37,9 @@ export function Field({
       {multiline ? (
         <textarea id={id} aria-describedby={description} value={value} onChange={(event) => onChange(event.target.value)} maxLength={maxLength} placeholder={placeholder} rows={4} />
       ) : (
-        <input id={id} aria-describedby={description} type={type} value={value} onChange={(event) => onChange(event.target.value)} maxLength={maxLength} placeholder={placeholder} autoComplete="off" />
+        <input list={suggestions ? id+"-options" : undefined} id={id} aria-describedby={description} type={type} value={value} onChange={(event) => onChange(event.target.value)} maxLength={maxLength} placeholder={placeholder} autoComplete="off" />
       )}
+      {suggestions && <datalist id={id+"-options"}>{suggestions.map(s=><option key={s} value={s}/>)}</datalist>}
       {hint && <span id={description} className="fv-hint">{hint}</span>}
     </div>
   );
