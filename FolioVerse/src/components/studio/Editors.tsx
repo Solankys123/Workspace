@@ -2,7 +2,7 @@ import { useState, type ChangeEvent, type ReactNode } from "react";
 import { Icon } from "../portfolio/Icons";
 import type { PortfolioContent } from "../../shared/schema";
 import { defaultPresentation, normalizeSlug, type PresentationSettings } from "../../shared/schema";
-import { mediaLimits, type AssetKind } from "../../shared/media";
+import { mediaLimits, maximumProjectImages, type AssetKind } from "../../shared/media";
 import type { OwnerAsset } from "./api";
 import { Check, EditorCard, Field, ListField, Reorder, reorder, moveAt, newProject, removeAt, replaceAt, sectionNames } from "./EditorFields";
 
@@ -149,7 +149,7 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
   ] as const;
   const [featureError, setFeatureError] = useState("");
   return <>
-    <p className="fv-hint">Start with a project title and short summary. Expand a project to edit it. Everything else is optional. Feature up to three projects.</p>
+    <p className="fv-hint">Start with a project title and short summary. Expand a project to edit it. Everything else is optional. Feature up to three projects. The order below is the order visitors will see after publishing.</p>
     <Reorder labels={projects.map(p=>p.title)} onMove={(from,to)=>setField("projects",current=>reorder(current,from,to))}/>
     {projects.map((project, index) => (
       <EditorCard key={project.id} title={project.title || `Project ${index + 1}`} initiallyOpen={index === 0 || project.title === "Untitled project"} onRemove={() => setField("projects", removeAt(projects, index))}>
@@ -196,7 +196,7 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
               });
             }} />
           ))}
-          {project.images.length < 5 && <ImageEditor label={project.images.length ? "Add gallery image" : "Opening image"} media={media} setSelection={(image) => {
+          {project.images.length < maximumProjectImages && <ImageEditor label={project.images.length ? "Add gallery image" : "Opening image"} media={media} setSelection={(image) => {
             if (image) update(project.id, (current) => ({ images: [...current.images, image] }));
           }} />}
         </div>
