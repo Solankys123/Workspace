@@ -314,6 +314,12 @@ function Layout({ draft, setField, setTheme }: { draft: PortfolioContent; setFie
         <option value="exhibition">Alternating exhibition</option><option value="gallery">Editorial gallery</option>
       </select></label>
     </div>
+    {settings.theme !== "classic" && settings.theme !== "immersive" && <fieldset className="fv-project-workflow"><legend>Theme customization</legend>
+      <label className="fv-field"><span>Accent color</span><input type="color" value={settings.custom?.accent??"#325dc7"} onChange={e=>update("custom",{font:settings.custom?.font??"default",density:settings.custom?.density??"comfortable",accent:e.target.value})}/></label>
+      <button type="button" className="fv-button" onClick={()=>update("custom",undefined)}>Reset theme customization</button>
+      <label className="fv-field"><span>Typography</span><select value={settings.custom?.font??"default"} onChange={e=>update("custom",{...settings.custom,density:settings.custom?.density??"comfortable",font:e.target.value as NonNullable<PresentationSettings["custom"]>["font"]})}><option value="default">Theme default</option><option value="sans">Modern sans</option><option value="serif">Editorial serif</option><option value="mono">Monospace</option></select></label>
+      <label className="fv-field"><span>Layout spacing</span><select value={settings.custom?.density??"comfortable"} onChange={e=>update("custom",{...settings.custom,font:settings.custom?.font??"default",density:e.target.value as NonNullable<PresentationSettings["custom"]>["density"]})}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
+    </fieldset>}
     <p className="fv-hint">Save the theme to your draft. Publish changes when you want visitors to see it.</p>
     <p className="fv-hint">Choose the order of sections and what’s included when you publish. A hidden section’s content stays in your draft.</p>
     <ul className="fv-layout-list">
