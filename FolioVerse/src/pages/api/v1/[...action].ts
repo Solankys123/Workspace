@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { slugSchema } from "../../../shared/schema";
+import { slugSchema, themeSchema } from "../../../shared/schema";
 import { throttle } from "../../../server/abuse";
 import { addImage, removeImage } from "../../../server/assets";
 import { settings } from "../../../server/db";
@@ -20,6 +20,7 @@ const creation = z.strictObject({
   name: z.string().trim().min(1).max(80),
   role: z.string().trim().min(1).max(100),
   slug: slugSchema,
+  theme: themeSchema.optional(),
   switchConfirmed,
 });
 const recovery = z.strictObject({ recoveryKey: z.string().trim().max(120), switchConfirmed });
