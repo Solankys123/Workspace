@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { API, originHeaders, project, publish, session, state, update } from '../support/api';
+import { API, create, originHeaders, project, publish, session, state, update, upload } from '../support/api';
 import { expect, test } from '../support/app';
 
 const sizes = [320, 390, 768, 1440];
@@ -103,6 +103,80 @@ test('a small portfolio with long identity text and no optional contact fits mob
     await expect(page.getByText('Quiet Signal', { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Experience', exact: true })).toHaveCount(0);
     await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+    await expectContained(page, width);
+  }
+});
+
+test('Classic preserves tall and wide project artwork and lays out About credentials', async ({ app, page, request }) => {
+  const slug = 'classic-editorial-portfolio';
+  await create(request, app.origin, slug);
+  const { csrfToken } = await session(request);
+  const draft = await state(request);
+  const uploads = await page.evaluate(() => [[320, 640], [800, 300]].map(([width, height]) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#ede4c6';
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = '#414938';
+    context.fillRect(0, 0, width, height / 6);
+    context.fillRect(0, height * 5 / 6, width, height / 6);
+    return canvas.toDataURL('image/webp').split(',')[1];
+  }));
+  const tall = await upload(request, app.origin, csrfToken, Buffer.from(uploads[0], 'base64'));
+  const wide = await upload(request, app.origin, csrfToken, Buffer.from(uploads[1], 'base64'));
+  const lead = project(tall.id);
+  lead.images.push({ assetId: wide.id, alt: 'Wide artwork with visible top and bottom edges' });
+  const second = { ...project(wide.id), title: 'Wide feature', slug: 'wide-feature' };
+  const archive = { ...project(wide.id), title: 'Archived project', slug: 'archive-project', featured: false };
+  const content = {
+    ...draft.content,
+    projects: [lead, second, archive],
+    about: 'I build clear tools for teams.\n\nMy practice bridges design and engineering.',
+    capabilities: [
+      { id: 'tools', label: 'Engineering', skills: ['TypeScript', 'Data visualisation'] },
+      { id: 'legacy-certs', label: 'Certifications', skills: ['Fictional legacy qualification'] },
+    ],
+    education: [{ id: 'degree', qualification: 'Design degree', organisation: 'Fictional University', dates: '2018–2022', description: '' }],
+    certifications: ['Fictional modern qualification'],
+  };
+  expect((await update(request, app.origin, csrfToken, content, draft.draftRevision)).status()).toBe(200);
+  expect((await publish(request, app.origin, csrfToken, await state(request))).status()).toBe(200);
+
+  for (const width of sizes) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/u/' + slug);
+    const about = page.locator('#about');
+    for (const heading of ['About', 'Skills', 'Education', 'Certifications']) {
+      await expect(about.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    }
+    await expect(about.getByText('2018–2022')).toBeVisible();
+    await expect(about.getByText('Fictional modern qualification')).toBeVisible();
+    await expect(about.getByText('Fictional legacy qualification')).toBeVisible();
+
+    for (const selector of ['.pf-hero-project img', '.pf-work-card-large img', '.pf-work-card:nth-child(2) img', '.pf-archive-image img']) {
+      const image = page.locator(selector);
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+      await expect(image).toHaveCSS('object-fit', 'contain');
+    }
+    if (width === 1440) {
+      const cards = await page.locator('.pf-work-card').evaluateAll((elements) => elements.map((element) => element.clientWidth));
+      expect(cards[1]).toBe(cards[0]);
+    }
+    await expectContained(page, width);
+    if (process.env.FOLIOVERSE_VISUAL_DIR && (width === 390 || width === 1440)) {
+      await expectDemoVisuals(page, `classic-full-profile-${width}.png`);
+    }
+
+    await page.getByRole('link', { name: 'Read the Quiet Signal case study' }).click();
+    for (const [selector, expectedRatio] of [['.pf-case-hero-image img', .5], ['.pf-case-gallery img', 800 / 300]] as const) {
+      const image = page.locator(selector);
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth / element.naturalHeight)).toBeCloseTo(expectedRatio);
+      await expect(image).toHaveCSS('object-fit', 'contain');
+    }
     await expectContained(page, width);
   }
 });

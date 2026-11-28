@@ -18,7 +18,7 @@ export function CaseStudy({ project, next, basePath, demo = false, immersive = f
   ].filter(([, body]) => body);
 
   return (
-    <div className={'pf-case' + (view === 'immersive' ? ' im-case' : '')}>
+    <div className={'pf-case' + (view === 'immersive' ? ' im-case' : view === 'classic' ? ' pf-case-classic' : '')}>
       {demo && <div className="pf-case-demo"><div className="wrap">Sample portfolio · fictional content</div></div>}
       <header className="wrap pf-case-bar"><a className="fv-text-link" href={view === 'classic' ? basePath : viewHref(basePath, view, demo)}><Icon name="left" /> Back to portfolio</a></header>
       <main className="wrap pf-case-main" id="main-content">

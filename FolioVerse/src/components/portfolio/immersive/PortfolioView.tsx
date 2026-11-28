@@ -312,8 +312,6 @@ export default function PortfolioView(props: ViewProps) {
   if (props.view === 'immersive') return <Immersive {...props} />;
   if (props.view === 'recruiter') return <Recruiter {...props} />;
   const { content, basePath, demo, preview, detailLinks = !preview } = props;
-  return <>
-    {detailLinks && <div className="im-classic-bar"><ViewPicker basePath={basePath} view="classic" demo={demo} preview={preview} /></div>}
-    <Portfolio { ...{ content, basePath, demo, preview, detailLinks } } standalone={preview && detailLinks} />
-  </>;
+  return <Portfolio { ...{ content, basePath, demo, preview, detailLinks } } standalone={preview && detailLinks}
+    viewPicker={detailLinks && <ViewPicker basePath={basePath} view="classic" demo={demo} preview={preview} />} />;
 }
