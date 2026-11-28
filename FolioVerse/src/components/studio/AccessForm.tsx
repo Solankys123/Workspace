@@ -13,6 +13,8 @@ export default function AccessForm({ mode }: Props) {
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [slug, setSlug] = useState("");
+  const [customSlug, setCustomSlug] = useState(false);
+  const suggestedSlug = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0,32).replace(/-+$/g, "");
   const [key, setKey] = useState("");
   const [activeProfile, setActiveProfile] = useState<string>();
   const [sessionReady, setSessionReady] = useState(false);
@@ -69,7 +71,7 @@ export default function AccessForm({ mode }: Props) {
     if (working || (activeProfile && !switchConfirmed)) return;
     setError("");
     if (creating && !slugSchema.safeParse(normalSlug).success) {
-      setError("Choose an available URL with 3–32 characters. Use letters, numbers, and single hyphens.");
+      setError("Choose an available URL with This becomes your unique public address. You can customize it now. Use 3–32 letters, numbers and single hyphens.");
       return;
     }
     setWorking(true);
@@ -123,19 +125,20 @@ export default function AccessForm({ mode }: Props) {
           ? "Choose how your name appears and reserve your public link. You can edit the details in Studio before publishing."
           : "Enter the recovery key you saved when you created your portfolio."}
       </p>
+      {creating && <ol className="fv-onboard-steps"><li><strong>1. Basics</strong><span>Name, role and URL</span></li><li><strong>2. Build</strong><span>Add your work in Studio</span></li><li><strong>3. Share</strong><span>Preview and publish</span></li></ol>}
       <form className="fv-access-form" method="post" onSubmit={submit}>
         <fieldset className="fv-access-fields" disabled={!sessionReady || working} aria-label={creating ? "Portfolio details" : "Recovery details"}>
           {creating ? (
             <>
               <label className="fv-field"><span>Display name</span>
-                <input value={name} onChange={(event) => setName(event.target.value)} name="name" autoComplete="name" placeholder="Your name" maxLength={80} required />
+                <input value={name} onChange={(event) => { setName(event.target.value); if (!customSlug) setSlug(suggestedSlug(event.target.value)); }} name="name" autoComplete="name" placeholder="Your name" maxLength={80} required />
               </label>
               <label className="fv-field"><span>Professional role</span>
-                <input value={role} onChange={(event) => setRole(event.target.value)} name="role" autoComplete="organization-title" placeholder="e.g. Product designer" maxLength={100} required />
+                <input value={role} onChange={(event) => setRole(event.target.value)} name="role" autoComplete="organization-title" placeholder="e.g. Data analyst, student, developer" maxLength={100} required />
               </label>
               <div className="fv-field"><label htmlFor="fv-portfolio-slug">Portfolio URL</label>
                 <span className="fv-url-field"><span aria-hidden="true">/u/</span>
-                  <input value={slug} onChange={(event) => setSlug(event.target.value)} onBlur={() => setSlug(normalSlug)} id="fv-portfolio-slug" name="slug" placeholder="your-name" autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={32} required aria-describedby="fv-slug-note" />
+                  <input value={slug} onChange={(event) => { setCustomSlug(true); setSlug(event.target.value); }} onBlur={() => setSlug(normalSlug)} id="fv-portfolio-slug" name="slug" placeholder="your-name" autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={32} required aria-describedby="fv-slug-note" />
                 </span>
                 <span className="fv-hint" id="fv-slug-note">3–32 characters. Use letters, numbers, and single hyphens. <span role="status">{slugStatus}</span></span>
               </div>
@@ -155,7 +158,7 @@ export default function AccessForm({ mode }: Props) {
             </div>
           )}
           {error && <p className="fv-error" role="alert">{error}</p>}
-          <button type="submit" className="fv-button fv-primary" disabled={Boolean(activeProfile && !switchConfirmed)}>
+          <button type="submit" className="fv-button fv-primary" disabled={Boolean((activeProfile && !switchConfirmed) || (creating && slugStatus === "Unavailable"))}>
             {working ? "Please wait…" : creating ? "Create private portfolio" : "Recover portfolio"} <Icon name="arrow" />
           </button>
         </fieldset>
