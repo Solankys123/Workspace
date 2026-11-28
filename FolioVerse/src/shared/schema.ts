@@ -62,6 +62,7 @@ const presentationSchema = z.strictObject({
   palette: z.enum(['ion', 'ultraviolet', 'tide']),
   motion: z.enum(['full', 'subtle', 'off']),
   projects: z.enum(['exhibition', 'gallery']),
+  custom: z.strictObject({ accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), font: z.enum(['default','sans','serif','mono']), density: z.enum(['comfortable','compact']) }).optional(),
 });
 export type PresentationSettings = z.infer<typeof presentationSchema>;
 export const themeSchema = presentationSchema.shape.theme;
