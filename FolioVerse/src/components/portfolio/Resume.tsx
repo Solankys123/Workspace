@@ -2,9 +2,11 @@ import type { PortfolioContent } from '../../shared/schema';
 import { ExternalLink } from './Portfolio';
 import { DetailFooter } from './CaseStudy';
 import { Icon } from './Icons';
+import { credentialContent } from './immersive/presentation';
 
 export function Resume({ content, basePath, demo = false }: { content: PortfolioContent; basePath: string; demo?: boolean }) {
-  const { identity, projects, experiences, capabilities, education, contact } = content;
+  const { identity, projects, experiences, education, contact } = content;
+  const { skills: capabilities, certifications } = credentialContent(content);
   const visible = (key: string) => content.sections.some((section) => section.key === key && section.visible);
   return (
     <>
@@ -42,6 +44,7 @@ export function Resume({ content, basePath, demo = false }: { content: Portfolio
           <p className="pf-resume-dates">{[entry.qualification && entry.organisation, entry.dates].filter(Boolean).join(' · ')}</p>
           {entry.description && <p>{entry.description}</p>}
         </article>)}</section>}
+        {visible('about') && certifications.length > 0 && <section><h2>Certifications</h2><ul>{certifications.map((item) => <li key={item}>{item}</li>)}</ul></section>}
       </main>
       <DetailFooter />
     </>

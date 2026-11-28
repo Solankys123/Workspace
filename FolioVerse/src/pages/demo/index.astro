@@ -1,9 +1,9 @@
 ---
 export const prerender = true;
 import Base from '../../layouts/Base.astro';
-import Portfolio from '../../components/portfolio/Portfolio';
+import PortfolioExperience from '../../components/portfolio/immersive/PortfolioExperience.astro';
 import { demoPortfolio } from '../../fixtures/demo';
 ---
 <Base title="Mira Vale — FolioVerse sample portfolio" description="A fictional design portfolio made with FolioVerse Studio Edition.">
-  <Portfolio content={demoPortfolio} basePath="/demo" demo />
+  <PortfolioExperience content={demoPortfolio} basePath="/demo" view="classic" demo />
 </Base>

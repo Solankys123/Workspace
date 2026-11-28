@@ -1,7 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import { Icon } from "../../components/portfolio/Icons";
-import Portfolio from "../../components/portfolio/Portfolio";
+import PortfolioExperience from "../../components/portfolio/immersive/PortfolioExperience.astro";
 import { getOwnerPreview } from "../../server/read";
 import { publicSnapshot } from "../../shared/schema";
 import "../../components/studio/studio.css";
@@ -12,12 +12,10 @@ const title = draft ? "Saved preview — FolioVerse" : "Preview unavailable — 
 if (!draft) Astro.response.status = 404;
 ---
 <Base {title} privatePage noIndex>
-  <main id="main-content">
-    {draft ? <>
-      <header class="fv-preview-route"><a class="fv-header-link" href="/studio"><Icon name="left" /> Back to Studio</a><p>Saved draft preview</p></header>
-      <Portfolio content={publicSnapshot(draft.content)} basePath={`/u/${draft.slug}`} preview />
-    </> : (
-      <div class="fv-studio-message"><h1>Preview unavailable.</h1><p>Open your Studio to view your saved draft.</p><a href="/studio" class="fv-button">Open Studio</a></div>
-    )}
-  </main>
+  {draft ? <>
+    <header class="fv-preview-route"><a class="fv-header-link" href="/studio"><Icon name="left" /> Back to Studio</a><p>Saved draft preview</p></header>
+    <PortfolioExperience content={publicSnapshot(draft.content)} basePath="/studio/preview" preview />
+  </> : (
+    <main id="main-content" class="fv-studio-message"><h1>Preview unavailable.</h1><p>Open your Studio to view your saved draft.</p><a href="/studio" class="fv-button">Open Studio</a></main>
+  )}
 </Base>

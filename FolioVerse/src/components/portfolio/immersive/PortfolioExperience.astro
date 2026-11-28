@@ -1,0 +1,22 @@
+---
+import PortfolioView from './PortfolioView';
+import { portfolioView, type PortfolioView as View } from './presentation';
+import type { PortfolioContent } from '../../../shared/schema';
+import '../../../styles/immersive.css';
+
+interface Props {
+  content: PortfolioContent;
+  basePath: string;
+  demo?: boolean;
+  preview?: boolean;
+  view?: View;
+}
+
+const { content, basePath, demo = false, preview = false } = Astro.props;
+const view = Astro.props.view ?? portfolioView(content, Astro.url.searchParams.get('view'));
+---
+<PortfolioView {content} {basePath} {demo} {preview} {view} detailLinks />
+<script>
+  import { mountPortfolioMotion } from './motion';
+  mountPortfolioMotion();
+</script>

@@ -1,0 +1,13 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { Resume } from '../../../components/portfolio/Resume';
+import { Unavailable } from '../../../components/portfolio/Chrome';
+import { getOwnerPreview } from '../../../server/read';
+import { publicSnapshot } from '../../../shared/schema';
+
+const draft = await getOwnerPreview(Astro.request);
+if (!draft) Astro.response.status = 404;
+---
+<Base title={draft ? 'Résumé preview — FolioVerse' : 'Page unavailable — FolioVerse'} privatePage noIndex>
+  {draft ? <Resume content={publicSnapshot(draft.content)} basePath="/studio/preview" /> : <Unavailable />}
+</Base>

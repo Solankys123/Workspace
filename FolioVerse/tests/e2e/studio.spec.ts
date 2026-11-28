@@ -78,6 +78,29 @@ test('Studio creates a private portfolio, saves its key, previews, publishes and
 
     await page.getByRole('button', { name: 'Preview', exact: true }).click();
     await expect(page.getByText(draft, { exact: true }).first()).toBeVisible();
+
+    const savedPreview = await page.context().newPage();
+    const projectPreview = '/studio/preview/projects/material-index';
+    for (const path of ['/studio/preview', projectPreview, '/studio/preview/resume']) {
+      const denied = await anonymous.request.get(path);
+      expect(denied.status()).toBe(404);
+      expect(denied.headers()['cache-control']).toBe('private, no-store');
+      expect(await denied.text()).not.toContain('Material Index');
+    }
+    await savedPreview.goto('/studio/preview');
+    await savedPreview.getByRole('link', { name: 'Read the Material Index case study' }).click();
+    await expect(savedPreview).toHaveURL(app.origin + projectPreview);
+    await expect(savedPreview.getByRole('heading', { name: 'Material Index', level: 1 })).toBeVisible();
+    const privateImage = savedPreview.getByRole('img', { name: 'A tiny green test swatch.' }).first();
+    await expect.poll(() => privateImage.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(4);
+    const privateImageUrl = await privateImage.getAttribute('src');
+    expect(privateImageUrl?.startsWith('/media/')).toBe(true);
+    expect((await anonymous.request.get(app.origin + privateImageUrl)).status()).toBe(404);
+    await savedPreview.getByRole('link', { name: 'Back to portfolio' }).click();
+    await savedPreview.getByRole('link', { name: 'Résumé' }).click();
+    await expect(savedPreview.getByRole('heading', { name: 'Material Index' })).toBeVisible();
+    await savedPreview.close();
+
     await publish.click();
     await expect.poll(async () => (await anonymous.request.get(url)).status()).toBe(200);
     expect((await visitor.reload())?.status()).toBe(200);

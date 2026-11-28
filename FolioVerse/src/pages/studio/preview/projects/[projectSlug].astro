@@ -1,0 +1,18 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import { CaseStudy } from '../../../../components/portfolio/CaseStudy';
+import { Unavailable } from '../../../../components/portfolio/Chrome';
+import { getOwnerPreview } from '../../../../server/read';
+import { publicSnapshot } from '../../../../shared/schema';
+import { portfolioView } from '../../../../components/portfolio/immersive/presentation';
+
+const draft = await getOwnerPreview(Astro.request);
+const projects = draft ? publicSnapshot(draft.content).projects : [];
+const index = projects.findIndex((project) => project.slug === Astro.params.projectSlug);
+const project = projects[index];
+const next = project ? projects[index + 1] : undefined;
+if (!project) Astro.response.status = 404;
+---
+<Base title={project ? 'Project preview — FolioVerse' : 'Page unavailable — FolioVerse'} privatePage noIndex>
+  {project && draft ? <CaseStudy project={project} next={next} basePath="/studio/preview" view={portfolioView(draft.content, Astro.url.searchParams.get('view'))} /> : <Unavailable />}
+</Base>

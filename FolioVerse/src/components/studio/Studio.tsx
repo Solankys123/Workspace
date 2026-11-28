@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../portfolio/Icons";
-import Portfolio from "../portfolio/Portfolio";
+import PortfolioPresentation from "../portfolio/immersive/PortfolioView";
+import { portfolioView, views, type PortfolioView } from "../portfolio/immersive/presentation";
 import { contentSchema, publicSnapshot, type PortfolioContent } from "../../shared/schema";
 import { api, ApiError, errorText, type OwnerAsset, type OwnerPortfolio, type OwnerSession } from "./api";
 import { ContentEditor, editorSections, type EditorSection } from "./Editors";
@@ -19,6 +20,7 @@ function prepareDraft(content: PortfolioContent) {
     projects: content.projects.map((item) => ({ ...item, technologies: blankLines(item.technologies) })),
     experiences: content.experiences.map((item) => ({ ...item, contributions: blankLines(item.contributions) })),
     capabilities: content.capabilities.map((item) => ({ ...item, skills: blankLines(item.skills) })),
+    certifications: content.certifications && blankLines(content.certifications),
   };
 }
 
@@ -35,6 +37,7 @@ export default function Studio() {
   const [initialStatus, setInitialStatus] = useState<"loading" | "ready" | "signed-out" | "error">("loading");
   const [section, setSection] = useState<EditorSection>("identity");
   const [preview, setPreview] = useState(false);
+  const [previewMode, setPreviewMode] = useState<PortfolioView | "">("");
   const [working, setWorking] = useState<Work>();
   const [saveError, setSaveError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -45,6 +48,8 @@ export default function Studio() {
   const leaving = useRef(false);
   const editorHeading = useRef<HTMLHeadingElement>(null);
   const previewHeading = useRef<HTMLHeadingElement>(null);
+  const previewElement = useRef<HTMLDivElement>(null);
+  const draftView = draft ? portfolioView(draft, previewMode) : "classic";
   const dirty = Boolean(draft && savedDraft && JSON.stringify(draft) !== JSON.stringify(savedDraft));
 
   const load = useCallback(async (signal?: AbortSignal, initial = false) => {
@@ -75,6 +80,17 @@ export default function Studio() {
     void load(controller.signal, true);
     return () => controller.abort();
   }, [load]);
+
+  useEffect(() => {
+    const element = previewElement.current;
+    if (draftView !== "immersive" || !element) return;
+    let cancelled = false;
+    let dispose: (() => void) | undefined;
+    void import("../portfolio/immersive/motion").then(({ mountPortfolioMotion }) => {
+      if (!cancelled) dispose = mountPortfolioMotion(element);
+    });
+    return () => { cancelled = true; dispose?.(); };
+  }, [draft, draftView, preview]);
 
   useEffect(() => {
     if (!dirty && !freshKey) return;
@@ -355,8 +371,14 @@ export default function Studio() {
           </section>
           <section className="fv-studio-preview" aria-labelledby="fv-preview-heading">
             <header><h2 id="fv-preview-heading" tabIndex={-1} ref={previewHeading}>Live preview</h2><a className="fv-header-link" href="/studio/preview" target="_blank" rel="noopener noreferrer">Open saved preview <Icon name="arrow" /></a></header>
-            <div className="fv-preview-view">
-              <Portfolio content={publicSnapshot(draft)} basePath={`/u/${owner.slug}`} preview />
+            <label className="fv-field fv-preview-presentation"><span id="fv-preview-presentation-label">Preview presentation</span>
+              <select aria-labelledby="fv-preview-presentation-label" value={previewMode} onChange={(event) => setPreviewMode(event.target.value as PortfolioView | "")}>
+                <option value="">Use portfolio settings</option>
+                {views.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </label>
+            <div className="fv-preview-view" ref={previewElement}>
+              <PortfolioPresentation content={publicSnapshot(draft)} basePath={`/u/${owner.slug}`} view={draftView} preview detailLinks={false} />
             </div>
           </section>
         </div>

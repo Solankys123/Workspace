@@ -929,3 +929,9 @@
 }
 
 [data-reduce-motion] .fv-studio *, [data-reduce-motion] .fv-access * { transition: none; }
+
+.fv-studio-preview .fv-preview-presentation { max-width: 18rem; padding: .6rem 0 .85rem; }
+.fv-project-workflow { min-width: 0; margin: 0; padding: .85rem; border: 1px solid var(--line); border-radius: .35rem; }
+.fv-project-workflow legend { padding-inline: .3rem; font-weight: 760; }
+.fv-workflow-step { display: grid; gap: .25rem; margin-bottom: .9rem; border-bottom: 1px solid var(--line); padding-bottom: .65rem; }
+.fv-presentation-settings { margin-bottom: 1.4rem; }

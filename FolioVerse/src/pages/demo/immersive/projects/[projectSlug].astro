@@ -1,0 +1,17 @@
+---
+export const prerender = true;
+import Base from '../../../../layouts/Base.astro';
+import { CaseStudy } from '../../../../components/portfolio/CaseStudy';
+import { immersiveDemo } from '../../../../fixtures/immersive-demo';
+
+export function getStaticPaths() {
+  return immersiveDemo.projects.map((project, index) => ({
+    params: { projectSlug: project.slug },
+    props: { project, next: immersiveDemo.projects[index + 1] },
+  }));
+}
+const { project, next } = Astro.props;
+---
+<Base title={project.title + ' — Mira Vale'} description={project.summary}>
+  <CaseStudy {project} {next} basePath="/demo/immersive" demo immersive />
+</Base>

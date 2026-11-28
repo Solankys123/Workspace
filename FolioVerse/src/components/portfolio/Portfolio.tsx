@@ -48,10 +48,10 @@ function initials(name: string) {
   return name.trim().split(/\s+/u).filter(Boolean).slice(0, 2).map((part) => [...part][0]).join('').toLocaleUpperCase() || 'FV';
 }
 
-function WorkCard({ project, basePath, preview, featured }: { project: Project; basePath: string; preview: boolean; featured?: boolean }) {
+function WorkCard({ project, basePath, preview, detailLinks, featured }: { project: Project; basePath: string; preview: boolean; detailLinks: boolean; featured?: boolean }) {
   return (
     <article className={'pf-work-card' + (featured ? ' pf-work-card-large' : '')}>
-      {preview ?
+      {!detailLinks ?
         <div className="pf-project-link">
           <WorkCardContents project={project} />
         </div> :
@@ -92,22 +92,23 @@ function WorkCardContents({ project }: { project: Project }) {
 }
 
 export default function Portfolio({
-  content, basePath, demo = false, preview = false, standalone = false,
+  content, basePath, demo = false, preview = false, standalone = false, detailLinks = !preview,
 }: {
   content: PortfolioContent;
   basePath: string;
   demo?: boolean;
   preview?: boolean;
   standalone?: boolean;
+  detailLinks?: boolean;
 }) {
-  const { identity, contact, projects, experiences, capabilities, education } = content;
+  const { identity, contact, projects, experiences, capabilities, education, certifications = [] } = content;
   const name = identity.name || 'Your name';
   const email = contact.showEmail && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u.test(contact.email) ? contact.email : '';
   const links = contact.links.filter((link) => link.label && safeExternal(link.url));
   const hasContent: Record<Section, boolean> = {
     work: projects.length > 0,
     experience: experiences.length > 0,
-    about: !!content.about || capabilities.length > 0 || education.length > 0,
+    about: !!content.about || capabilities.length > 0 || education.length > 0 || certifications.length > 0,
     contact: !!email || links.length > 0,
   };
   const sections = content.sections.filter((section) => section.visible && hasContent[section.key]);
@@ -156,7 +157,7 @@ export default function Portfolio({
             {identity.introduction && <p className="pf-intro">{identity.introduction}</p>}
             <div className="pf-hero-actions">
               {topSection && <a className="fv-button fv-button-dark" href={'#' + anchor(topSection)}>{topSection === 'work' ? 'View selected work' : label[topSection]} <Icon name="down" /></a>}
-              {showResume && !preview && <a className="fv-text-link" href={basePath + '/resume'}>Résumé <Icon name="arrow" /></a>}
+              {showResume && detailLinks && <a className="fv-text-link" href={basePath + '/resume'}>Résumé <Icon name="arrow" /></a>}
             </div>
             {content.availability && <p className="pf-available"><span aria-hidden="true"></span>{content.availability}</p>}
           </div>
@@ -171,7 +172,7 @@ export default function Portfolio({
               </div>
               <figcaption>
                 <span>{portrait ? name : heroProject ? heroProject.title : identity.role || 'Portfolio'}</span>
-                {heroProject && !portrait && (preview ? <span>Featured project</span> :
+                {heroProject && !portrait && (!detailLinks ? <span>Featured project</span> :
                   <a href={basePath + '/projects/' + encodeURIComponent(heroProject.slug)} aria-label={heroProject.title + ' featured project'}>Featured project <Icon name="arrow" /></a>)}
               </figcaption>
             </figure>
@@ -184,11 +185,11 @@ export default function Portfolio({
               <div className="pf-wrap pf-section-wrap">
                 <Chapter index={index} title={chapter[key]} subtitle={demo ? 'Identity, places, and digital experiences.' : undefined} />
                 <div className="pf-work-grid" data-entrance="">
-                  {featured.map((project, position) => <WorkCard key={project.id} project={project} basePath={basePath} preview={preview} featured={position === 0} />)}
+                  {featured.map((project, position) => <WorkCard key={project.id} project={project} basePath={basePath} preview={preview} detailLinks={detailLinks} featured={position === 0} />)}
                 </div>
                 {archive.length > 0 && <div className="pf-archive">
                   <h3>Project archive</h3>
-                  <ul>{archive.map((project) => <li key={project.id}>{preview ? <span>{project.title}</span> : <a href={basePath + '/projects/' + encodeURIComponent(project.slug)}>{project.title}<Icon name="arrow" /></a>}</li>)}</ul>
+                  <ul>{archive.map((project) => <li key={project.id}>{!detailLinks ? <span>{project.title}</span> : <a href={basePath + '/projects/' + encodeURIComponent(project.slug)}>{project.title}<Icon name="arrow" /></a>}</li>)}</ul>
                 </div>}
               </div>
             </section>
@@ -221,6 +222,7 @@ export default function Portfolio({
                       {record.description && <p>{record.description}</p>}
                     </article>
                   ))}</div>}
+                  {certifications.length > 0 && <div className="pf-records"><h3>Certifications</h3><ul>{certifications.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
                 </div>
               </div>
             </section>

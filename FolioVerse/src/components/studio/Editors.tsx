@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { Icon } from "../portfolio/Icons";
 import type { PortfolioContent } from "../../shared/schema";
-import { normalizeSlug } from "../../shared/schema";
+import { defaultPresentation, normalizeSlug, type PresentationSettings } from "../../shared/schema";
 import type { OwnerAsset } from "./api";
 import { Check, EditorCard, Field, ListField, moveAt, newProject, removeAt, replaceAt, sectionNames } from "./EditorFields";
 
@@ -129,6 +129,16 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
           <Field label="Project dates" value={project.dates} onChange={(dates) => update(project.id, { dates })} maxLength={80} />
           <ListField label="Technologies" value={project.technologies} onChange={(technologies) => update(project.id, { technologies })} maxLength={480} hint="One technology per line." />
           {narratives.map(([label, key]) => <Field key={key} label={label} value={project[key]} onChange={(value) => update(project.id, { [key]: value })} maxLength={1800} multiline />)}
+          <fieldset className="fv-project-workflow">
+            <legend>Conceptual workflow</legend>
+            <p className="fv-hint">Add up to six real stages of your project. The published diagram is labeled as a conceptual workflow.</p>
+            {(project.workflow ?? []).map((step, stepIndex) => <div className="fv-workflow-step" key={stepIndex}>
+              <Field label={`Stage ${stepIndex + 1} title`} value={step.title} maxLength={70} onChange={(title) => update(project.id, (item) => ({ workflow: replaceAt(item.workflow ?? [], stepIndex, { ...step, title }) }))} />
+              <Field label={`Stage ${stepIndex + 1} description`} value={step.description} maxLength={400} onChange={(description) => update(project.id, (item) => ({ workflow: replaceAt(item.workflow ?? [], stepIndex, { ...step, description }) }))} multiline />
+              <button type="button" className="fv-text-button" onClick={() => update(project.id, (item) => ({ workflow: removeAt(item.workflow ?? [], stepIndex) }))}>Remove stage {stepIndex + 1}</button>
+            </div>)}
+            <Add disabled={(project.workflow?.length ?? 0) >= 6} onClick={() => update(project.id, (item) => ({ workflow: [...(item.workflow ?? []), { title: "", description: "" }] }))}>Add workflow stage</Add>
+          </fieldset>
           <Field label="Live project URL" value={project.liveUrl} onChange={(liveUrl) => update(project.id, { liveUrl })} maxLength={400} type="url" />
           <Field label="Source URL" value={project.sourceUrl} onChange={(sourceUrl) => update(project.id, { sourceUrl })} maxLength={400} type="url" />
           <Check checked={project.featured} onChange={(featured) => {
@@ -206,6 +216,8 @@ function About({ draft, setField }: { draft: PortfolioContent; setField: SetFiel
       </EditorCard>;
     })}
     <Add onClick={() => setField("education", [...education, { id: crypto.randomUUID(), organisation: "", qualification: "", dates: "", description: "" }])} disabled={education.length >= 8}>Add education</Add>
+    <h3>Certifications</h3>
+    <ListField label="Professional certifications" value={draft.certifications ?? []} onChange={(value) => setField("certifications", value)} maxLength={1440} hint="One certification per line." />
   </>;
 }
 
@@ -229,7 +241,27 @@ function Contact({ draft, setField }: { draft: PortfolioContent; setField: SetFi
 
 function Layout({ draft, setField }: { draft: PortfolioContent; setField: SetField }) {
   const { sections } = draft;
+  const settings = draft.presentation ?? defaultPresentation;
+  const update = <K extends keyof PresentationSettings>(key: K, value: PresentationSettings[K]) =>
+    setField("presentation", (previous) => ({ ...(previous ?? defaultPresentation), [key]: value }));
   return <>
+    <div className="fv-editor-inputs fv-presentation-settings">
+      <label className="fv-field"><span id="fv-theme-label">Portfolio theme</span><select aria-labelledby="fv-theme-label" value={settings.theme} onChange={(event) => update("theme", event.target.value as PresentationSettings["theme"])}>
+        <option value="classic">Studio Edition (Classic)</option><option value="immersive">Immersive Edition</option>
+      </select></label>
+      <label className="fv-field"><span id="fv-default-view-label">Default viewing mode</span><select aria-labelledby="fv-default-view-label" value={settings.defaultMode} onChange={(event) => update("defaultMode", event.target.value as PresentationSettings["defaultMode"])}>
+        <option value="theme">Use portfolio theme</option><option value="recruiter">Recruiter</option>
+      </select></label>
+      <label className="fv-field"><span id="fv-palette-label">Immersive accent palette</span><select aria-labelledby="fv-palette-label" value={settings.palette} onChange={(event) => update("palette", event.target.value as PresentationSettings["palette"])}>
+        <option value="ion">Ion blue</option><option value="ultraviolet">Ultraviolet</option><option value="tide">Cyan tide</option>
+      </select></label>
+      <label className="fv-field"><span id="fv-motion-label">Animation intensity</span><select aria-labelledby="fv-motion-label" value={settings.motion} onChange={(event) => update("motion", event.target.value as PresentationSettings["motion"])}>
+        <option value="full">Full</option><option value="subtle">Subtle</option><option value="off">Off</option>
+      </select></label>
+      <label className="fv-field"><span id="fv-project-layout-label">Project presentation</span><select aria-labelledby="fv-project-layout-label" value={settings.projects} onChange={(event) => update("projects", event.target.value as PresentationSettings["projects"])}>
+        <option value="exhibition">Alternating exhibition</option><option value="gallery">Editorial gallery</option>
+      </select></label>
+    </div>
     <p className="fv-hint">Choose the order of sections and what’s included when you publish. A hidden section’s content stays in your draft.</p>
     <ul className="fv-layout-list">
       {sections.map((section, index) => (

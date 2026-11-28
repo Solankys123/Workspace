@@ -1,0 +1,9 @@
+---
+export const prerender = true;
+import Base from '../../../layouts/Base.astro';
+import PortfolioExperience from '../../../components/portfolio/immersive/PortfolioExperience.astro';
+import { immersiveDemo } from '../../../fixtures/immersive-demo';
+---
+<Base title="Mira Vale — Immersive FolioVerse" description="A fictional portfolio with procedural motion and an interactive project exhibition.">
+  <PortfolioExperience content={immersiveDemo} basePath="/demo" view="immersive" demo />
+</Base>

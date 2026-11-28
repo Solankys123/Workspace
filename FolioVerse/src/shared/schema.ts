@@ -50,12 +50,26 @@ const project = z.strictObject({
   liveUrl: optionalWebsite,
   sourceUrl: optionalWebsite,
   featured: z.boolean(),
+  workflow: z.array(z.strictObject({ title: required(70), description: text(400) })).max(6).optional(),
 });
 
 export const sectionKeys = ['work', 'experience', 'about', 'contact'] as const;
 
+const presentationSchema = z.strictObject({
+  theme: z.enum(['classic', 'immersive']),
+  defaultMode: z.enum(['theme', 'recruiter']),
+  palette: z.enum(['ion', 'ultraviolet', 'tide']),
+  motion: z.enum(['full', 'subtle', 'off']),
+  projects: z.enum(['exhibition', 'gallery']),
+});
+export type PresentationSettings = z.infer<typeof presentationSchema>;
+export const defaultPresentation: PresentationSettings = {
+  theme: 'classic', defaultMode: 'theme', palette: 'ion', motion: 'full', projects: 'exhibition',
+};
+
 export const contentSchema = z.strictObject({
   schemaVersion: z.literal(1),
+  presentation: presentationSchema.optional(),
   identity: z.strictObject({
     name: required(80),
     role: required(100),
@@ -81,6 +95,7 @@ export const contentSchema = z.strictObject({
     id: key, organisation: required(110), qualification: required(110), dates: text(80),
     description: text(600),
   })).max(8),
+  certifications: z.array(required(120)).max(12).optional(),
   about: text(1800),
   sections: z.array(z.strictObject({
     key: z.enum(sectionKeys),
@@ -138,6 +153,7 @@ export function publicSnapshot(content: PortfolioContent): PortfolioContent {
     about: visible('about') ? content.about : '',
     capabilities: visible('about') ? content.capabilities : [],
     education: visible('about') ? content.education : [],
+    certifications: visible('about') ? content.certifications : undefined,
     contact: visible('contact')
       ? { ...content.contact, email: content.contact.showEmail ? content.contact.email : '' }
       : { email: '', showEmail: false, links: [] },
