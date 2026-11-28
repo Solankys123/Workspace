@@ -956,3 +956,24 @@
 .fv-section-guide{font-size:.9rem;line-height:1.6;margin:0 0 1.2rem;padding:.85rem 1rem;background:#edf2e5;color:#263327;border-radius:.5rem;}
 .fv-builder-next{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem;border-top:1px solid #aab5a4;padding-top:1.2rem;margin-top:1.5rem;}
 @media(max-width:420px){.fv-onboard-steps{grid-template-columns:1fr}.fv-onboard-steps li{grid-template-columns:auto 1fr;align-items:center}.fv-builder-next>*{flex:1 1 auto}}
+
+.fv-smart-panel{border:1px solid #aab5a4;border-radius:.65rem;padding:1rem 1.2rem;margin-block:1rem;background:#f3f6ee;color:#263327;overflow-wrap:anywhere;}
+.fv-smart-panel summary{cursor:pointer;font-weight:750;}
+.fv-smart-panel progress{width:100%;height:.8rem;accent-color:#526d40;margin-top:.8rem;}
+.fv-completion-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.5rem;list-style:none;padding:0;}
+.fv-template-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.7rem;margin-bottom:1rem;}
+.fv-template-card{display:grid;gap:.4rem;text-align:left;border:1px solid #aab5a4;border-radius:.5rem;background:#fff;color:#263327;padding:.6rem;cursor:pointer;min-width:0;}
+.fv-template-card[aria-pressed="true"]{outline:2px solid #526d40;}
+.fv-template-art{display:grid;gap:.35rem;align-content:center;min-height:5rem;padding:.7rem;background:#eae5d6;border-radius:.3rem;}
+.fv-template-art i{display:block;height:.35rem;background:#526d40;border-radius:.1rem;width:80%;}
+.fv-template-art i:first-child{width:45%;height:.75rem;}
+.fv-template-art i:last-child{width:60%;}
+.fv-template-immersive{background:#12172e;}
+.fv-template-immersive i{background:#9eafff;}
+.fv-template-recruiter{background:#edf0f4;}
+.fv-template-recruiter i{background:#465a75;}
+.fv-reorder{margin-block:.7rem;}
+.fv-reorder ol{padding:0;list-style:none;display:grid;gap:.35rem;}
+.fv-reorder li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:.4rem;align-items:center;border:1px solid #aab5a4;border-radius:.4rem;padding:.35rem;overflow-wrap:anywhere;}
+.fv-grip{cursor:grab;padding:.4rem;font-size:1.2rem;}
+.fv-reorder .fv-button{min-width:2.5rem;padding:.35rem;}
