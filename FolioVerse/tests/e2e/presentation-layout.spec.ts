@@ -98,7 +98,7 @@ test('Studio social and project links publish safely and full text fits both the
   };
   expect((await update(page.request, app.origin, csrfToken, content, draft.draftRevision)).status()).toBe(200);
   await page.goto('/studio');
-  const publishButton = page.getByRole('button', { name: 'Publish changes' });
+  const publishButton = page.getByRole('button', { name: 'Review & publish' });
   await expect(publishButton).toBeEnabled();
   await page.getByRole('button', { name: 'Social links', exact: true }).click();
   await page.getByRole('button', { name: 'Add LinkedIn' }).click();
@@ -106,8 +106,8 @@ test('Studio social and project links publish safely and full text fits both the
   await page.getByRole('button', { name: 'Add GitHub' }).click();
   await page.getByRole('textbox', { name: 'Link URL' }).nth(1).fill(github);
   await page.getByRole('button', { name: 'Projects', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Project or source URL' }).fill(reference);
-  await page.getByRole('textbox', { name: 'Live demo URL' }).fill(live);
+  await page.getByRole('textbox', { name: 'GitHub repository / Source code URL' }).fill(reference);
+  await page.getByRole('textbox', { name: 'Live website / Demo URL' }).fill(live);
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
   await expect(publishButton).toBeEnabled();
 
@@ -126,6 +126,7 @@ test('Studio social and project links publish safely and full text fits both the
     expect((await visitor.goto(url))?.status()).toBe(404);
     expect((await visitorContext.request.get('/studio/preview')).status()).toBe(404);
     await publishButton.click();
+  await page.getByRole('button', { name: 'Confirm publish', exact: true }).click();
     await expect(page.getByRole('link', { name: 'View public portfolio' })).toBeVisible();
 
     await checkPresentation(visitor, url, 'classic');
