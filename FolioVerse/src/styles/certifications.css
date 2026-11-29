@@ -1,0 +1,135 @@
+.fv-credentials.fv-credentials {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.fv-credentials > .fv-credential {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  list-style: none;
+}
+.fv-credential-card {
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: .75rem;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+  break-inside: avoid;
+}
+.fv-credential-media { position: relative; background: #f2f3f5; }
+.fv-credential-media a { display: block; text-decoration: none; }
+.fv-credential-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.414;
+  object-fit: contain;
+  padding: .75rem;
+}
+.fv-credential-image-action {
+  position: absolute;
+  inset: auto .75rem .75rem auto;
+  display: block;
+  padding: .5rem .75rem;
+  border: 1px solid #d2d5da;
+  border-radius: 2rem;
+  background: #ffffffed;
+  color: #1e293b;
+  font-size: .8125rem;
+  font-weight: 650;
+}
+.fv-credential-copy { padding: 1.15rem; overflow-wrap: anywhere; }
+.fv-credential-copy .fv-credential-name {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: -.015em;
+  color: inherit;
+}
+.fv-credential-copy .fv-credential-meta {
+  margin: .4rem 0 0;
+  color: inherit;
+  opacity: .78;
+  font-size: .875rem;
+  line-height: 1.6;
+}
+.fv-credential-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: .4rem;
+  font-size: .875rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+.fv-certificate-dialog {
+  width: min(72rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid #d8dce2;
+  border-radius: 1rem;
+  background: #f8f9fb;
+  color: #172031;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+.fv-certificate-dialog::backdrop { background: #0b1326dd; backdrop-filter: blur(8px); }
+.fv-certificate-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .75rem;
+  background: #f8f9fb;
+  border-bottom: 1px solid #d8dce2;
+}
+.fv-certificate-toolbar p { flex: 1; min-width: 0; margin: 0; padding: 0 .5rem; font-size: .9375rem; font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
+.fv-certificate-toolbar button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: .6rem .9rem;
+  border: 1px solid #c5cad3;
+  border-radius: .5rem;
+  background: white;
+  color: #172031;
+  font-size: .875rem;
+}
+.fv-certificate-toolbar button[aria-pressed="true"] { color: white; background: #172031; }
+.fv-certificate-canvas { padding: 1rem; overflow: auto; max-height: 75dvh; }
+.fv-certificate-canvas img { width: auto; max-width: 100%; max-height: 68dvh; margin: auto; object-fit: contain; }
+.fv-certificate-dialog[data-zoom="true"] .fv-certificate-canvas img { width: max(100%, 75rem); max-width: none; max-height: none; }
+.fv-certificate-dialog .fv-certificate-caption { margin: 0; padding: 0 1rem 1rem; font-size: .875rem; color: #475569; }
+.fv-credentials-compact.fv-credentials { display: block; margin-top: .5rem; }
+.fv-credentials-compact .fv-credential { margin-block: .6rem; }
+.fv-credentials-compact .fv-credential-card { border: 0; background: transparent; border-radius: 0; }
+.fv-credentials-compact .fv-credential-copy { padding: 0; }
+.fv-credentials-compact .fv-credential-link { min-height: 0; }
+.fv-certificate-legacy { display: grid; gap: .75rem; margin-block: 1.25rem; }
+.fv-certificate-legacy-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; padding: .75rem; border: 1px solid var(--fv-line, #d8dce2); border-radius: .65rem; }
+.fv-certificate-legacy-row p { flex: 1 1 12rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.fv-certificate-editor .fv-image-editor > img { object-fit: contain; background: #f5f6f8; }
+@media (max-width: 420px) {
+  .fv-certificate-dialog { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); }
+  .fv-certificate-toolbar { flex-wrap: wrap; }
+  .fv-certificate-toolbar p { flex-basis: 100%; }
+}
+@media print {
+  .fv-credential-media, .fv-certificate-dialog { display: none !important; }
+  .fv-credentials.fv-credentials { display: block; }
+  .fv-credential-card { border: 0; background: transparent; color: #000; }
+  .fv-credential-copy { padding: .4rem 0; }
+  .fv-credential-link { min-height: 0; margin: 0; }
+}

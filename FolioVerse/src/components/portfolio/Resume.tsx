@@ -3,6 +3,7 @@ import { resumeDownloadUrl } from '../../shared/resume';
 import { ExternalLink, publicSocialLinks } from './Links';
 import { Icon } from './Icons';
 import { credentialContent } from './immersive/presentation';
+import { Certifications } from './Certifications';
 import '../../styles/resume.css';
 
 export function Resume({ content, basePath, backHref = basePath, demo = false }: {
@@ -12,7 +13,7 @@ export function Resume({ content, basePath, backHref = basePath, demo = false }:
   demo?: boolean;
 }) {
   const { identity, projects, experiences, education, contact } = content;
-  const { skills, certifications } = credentialContent(content);
+  const { skills, certifications, credentials } = credentialContent(content);
   const visible = (key: string) => content.sections.some((section) => section.key === key && section.visible);
   const summary = identity.introduction || identity.positioning;
   const email = visible('contact') && contact.showEmail ? contact.email : '';
@@ -75,7 +76,7 @@ export function Resume({ content, basePath, backHref = basePath, demo = false }:
         </article>)}
       </section>}
       {visible('about') && certifications.length > 0 && <section className="pf-resume-block"><h2>Certifications</h2>
-        <ul>{certifications.map((item) => <li key={item}>{item}</li>)}</ul>
+        <Certifications credentials={credentials} compact />
       </section>}
     </main>
   </div>;

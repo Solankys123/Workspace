@@ -1,11 +1,12 @@
 import { existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { defineConfig } from '@playwright/test';
 
 // Failures near a recovery screen must not attach a page snapshot.
 process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
 
 const systemChromium = process.env.CHROMIUM_PATH ?? (
-  existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined
+  existsSync('/usr/bin/chromium') && spawnSync('/usr/bin/chromium', ['--version'], { encoding: 'utf8' }).status === 0 ? '/usr/bin/chromium' : undefined
 );
 
 export default defineConfig({

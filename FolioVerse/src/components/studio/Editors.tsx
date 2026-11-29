@@ -6,6 +6,7 @@ import { roles, skills, technologies, themes } from "../../shared/catalog";
 import { mediaLimits, maximumProjectImages, type AssetKind } from "../../shared/media";
 import type { OwnerAsset } from "./api";
 import { Check, EditorCard, Field, ListField, TagField, Reorder, reorder, moveAt, newProject, removeAt, replaceAt, sectionNames } from "./EditorFields";
+import { CertificateEditor, type UpdatePortfolio } from "./CertificateEditor";
 
 export const editorSections = [
   ["identity", "Identity"],
@@ -230,7 +231,7 @@ function Experience({ draft, setField, media }: { draft: PortfolioContent; setFi
   </>;
 }
 
-function About({ draft, setField }: { draft: PortfolioContent; setField: SetField }) {
+function About({ draft, setField, media, updateDraft }: { draft: PortfolioContent; setField: SetField; media: AssetControls; updateDraft: UpdatePortfolio }) {
   const { capabilities, education } = draft;
   return <>
     <Field label="About you" value={draft.about} onChange={(value) => setField("about", value)} maxLength={1800} multiline />
@@ -258,7 +259,7 @@ function About({ draft, setField }: { draft: PortfolioContent; setField: SetFiel
     })}
     <Add onClick={() => setField("education", [...education, { id: crypto.randomUUID(), organisation: "", qualification: "", dates: "", description: "" }])} disabled={education.length >= 8}>Add education</Add>
     <h3>Certifications</h3>
-    <ListField label="Professional certifications" value={draft.certifications ?? []} onChange={(value) => setField("certifications", value)} maxLength={1440} hint="One certification per line." />
+    <CertificateEditor draft={draft} updateDraft={updateDraft} renderImage={(props) => <ImageEditor {...props} media={media} />} />
   </>;
 }
 
@@ -336,12 +337,12 @@ function Layout({ draft, setField, setTheme }: { draft: PortfolioContent; setFie
   </>;
 }
 
-export function ContentEditor({ section, draft, setField, setTheme, media }: { section: Exclude<EditorSection, "assets" | "ownership" | "resume">; draft: PortfolioContent; setField: SetField; setTheme: SetTheme; media: AssetControls; }) {
+export function ContentEditor({ section, draft, setField, setTheme, media, updateDraft }: { section: Exclude<EditorSection, "assets" | "ownership" | "resume">; draft: PortfolioContent; setField: SetField; setTheme: SetTheme; media: AssetControls; updateDraft: UpdatePortfolio; }) {
   switch (section) {
     case "identity": return <Identity draft={draft} setField={setField} media={media} />;
     case "projects": return <Projects draft={draft} setField={setField} media={media} />;
     case "experience": return <Experience draft={draft} setField={setField} media={media} />;
-    case "about": return <About draft={draft} setField={setField} />;
+    case "about": return <About draft={draft} setField={setField} media={media} updateDraft={updateDraft} />;
     case "social": return <Social draft={draft} setField={setField} />;
     case "contact": return <Contact draft={draft} setField={setField} />;
     case "layout": return <Layout draft={draft} setField={setField} setTheme={setTheme} />;

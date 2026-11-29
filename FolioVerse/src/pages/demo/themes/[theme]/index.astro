@@ -1,0 +1,22 @@
+---
+export const prerender = true;
+import Base from '../../../../layouts/Base.astro';
+import PortfolioExperience from '../../../../components/portfolio/immersive/PortfolioExperience.astro';
+import { demoPortfolio } from '../../../../fixtures/demo';
+import { themes } from '../../../../shared/catalog';
+import { defaultPresentation, type PresentationSettings } from '../../../../shared/schema';
+
+export function getStaticPaths() {
+  return themes.filter(({ key }) => key !== 'classic' && key !== 'immersive').map((theme) => ({ params: { theme: theme.key }, props: { theme } }));
+}
+interface Props { theme: { key: PresentationSettings['theme']; label: string } }
+const { theme } = Astro.props;
+const content = { ...demoPortfolio, presentation: { ...defaultPresentation, theme: theme.key } };
+---
+<Base title={`${theme.label} — FolioVerse theme demo`} description={`Explore ${theme.label} with a fictional portfolio. Choose it from Layout in Studio.`}>
+  <nav class="theme-demo-bar" aria-label="Theme demo"><a href="/themes">All themes</a><span>{theme.label} · Fictional sample</span><a href="/studio">Open Studio</a></nav>
+  <PortfolioExperience {content} basePath={'/demo/themes/' + theme.key} view={theme.key} demo />
+</Base>
+<style>
+  .theme-demo-bar{position:relative;z-index:5;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px clamp(16px,4vw,56px);background:#1c241d;color:#f4f5eb;font-size:.8125rem;line-height:1.5}.theme-demo-bar a{display:inline-flex;align-items:center;min-height:32px;text-underline-offset:4px}.theme-demo-bar span{color:#c7d2c3}@media(max-width:420px){.theme-demo-bar{gap:5px 14px}.theme-demo-bar span{order:3;width:100%}}
+</style>

@@ -1,0 +1,17 @@
+---
+export const prerender = true;
+import Base from '../../../../layouts/Base.astro';
+import PortfolioExperience from '../../../../components/portfolio/immersive/PortfolioExperience.astro';
+import { demoPortfolio } from '../../../../fixtures/demo';
+import { themes } from '../../../../shared/catalog';
+import { defaultPresentation, type PresentationSettings } from '../../../../shared/schema';
+export function getStaticPaths() {
+  return themes.filter(({ key }) => key !== 'classic' && key !== 'immersive').map(({ key }) => ({ params: { theme: key }, props: { theme: key } }));
+}
+interface Props { theme: PresentationSettings['theme'] }
+const { theme } = Astro.props;
+const content = { ...demoPortfolio, presentation: { ...defaultPresentation, theme } };
+---
+<Base title="Mira Vale — Recruiter view" description="A fictional portfolio in FolioVerse recruiter view.">
+  <PortfolioExperience {content} basePath={'/demo/themes/' + theme} view="recruiter" demo />
+</Base>

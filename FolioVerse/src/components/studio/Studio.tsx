@@ -13,6 +13,7 @@ import ResumeImport from "./ResumeImport";
 import { Completion, Templates, PublishReview } from "./SmartBuilder";
 import { maximumResumeBytes } from "../../shared/resume";
 import type { AssetKind } from "../../shared/media";
+import { isSignatureTheme } from "../../shared/signature";
 
 type DraftResult = Pick<OwnerPortfolio, "draftRevision" | "stateVersion">;
 type VisibilityResult = Pick<OwnerPortfolio, "stateVersion" | "publishedRevision" | "visibility">;
@@ -108,6 +109,17 @@ export default function Studio() {
     let dispose: (() => void) | undefined;
     void import("../portfolio/immersive/motion").then(({ mountPortfolioMotion }) => {
       if (!cancelled) dispose = mountPortfolioMotion(element);
+    });
+    return () => { cancelled = true; dispose?.(); };
+  }, [draft, draftView, preview]);
+
+  useEffect(() => {
+    const element = previewElement.current;
+    if (!isSignatureTheme(draftView) || !element) return;
+    let cancelled = false;
+    let dispose: (() => void) | undefined;
+    void import("../portfolio/signature/motion").then(({ mountSignatureMotion }) => {
+      if (!cancelled) dispose = mountSignatureMotion(element);
     });
     return () => { cancelled = true; dispose?.(); };
   }, [draft, draftView, preview]);
@@ -429,7 +441,7 @@ export default function Studio() {
             {section === "ownership" ? <Ownership portfolio={owner} busy={Boolean(working)} onAction={(action, slug) => void ownership(action, slug)} />
               : section === "assets" ? <Assets assets={owner.assets} draft={draft} busy={Boolean(working)} onUpload={upload} onDelete={(id) => void deleteImage(id)} />
               : section === "resume" ? <><ResumeEditor file={draft.resumePdf} busy={Boolean(working)} onUpload={uploadResume} onChange={(file) => setField("resumePdf", file)} /><ResumeImport draft={draft} onApply={(v)=>{setDraft(v);setSaveError("");setReview(false);setFeedback("Reviewed résumé sections added to draft.");}} /></>
-              : <ContentEditor section={section} draft={draft} setField={setField} setTheme={setTheme} media={{ assets: owner.assets, uploading: working === "upload", busy: Boolean(working), onUpload: upload }} />}
+              : <ContentEditor section={section} draft={draft} setField={setField} setTheme={setTheme} updateDraft={(change) => { setDraft((current) => current ? change(current) : current); setSaveError(""); setReview(false); }} media={{ assets: owner.assets, uploading: working === "upload", busy: Boolean(working), onUpload: upload }} />}
           <div className="fv-builder-next">{stepIndex > 0 && <button type="button" className="fv-button" onClick={() => showSection(editorSections[stepIndex-1][0])}>← Previous section</button>}{stepIndex < editorSections.length-1 && <button type="button" className="fv-button fv-primary" onClick={() => showSection(editorSections[stepIndex+1][0])}>Next: {editorSections[stepIndex+1][1]} →</button>}</div>
           </section>
           <section className="fv-studio-preview" aria-labelledby="fv-preview-heading">

@@ -18,5 +18,7 @@ const view = Astro.props.view ?? portfolioView(content, Astro.url.searchParams.g
 <PortfolioView {content} {basePath} {demo} {preview} {view} detailLinks />
 <script>
   import { mountPortfolioMotion } from './motion';
+  import { mountSignatureMotion } from '../signature/motion';
   mountPortfolioMotion();
+  mountSignatureMotion();
 </script>

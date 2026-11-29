@@ -57,6 +57,8 @@ export class TestApp {
     const child = spawn(process.execPath, [
       wrangler, 'dev', '--local', '--config', 'dist/server/wrangler.json',
       '--ip', '127.0.0.1', '--port', String(this.port), '--persist-to', this.statePath,
+      // Use an ephemeral inspector port without enumerating host network interfaces.
+      '--inspector-port', '0',
       '--var', 'LOCAL_HTTP:true', '--var', 'REGISTRATION_OPEN:true',
       '--no-show-interactive-dev-session',
     ], {

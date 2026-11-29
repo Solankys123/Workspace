@@ -1,5 +1,6 @@
 import { themes } from '../../../shared/catalog';
 import { defaultPresentation, type PortfolioContent } from '../../../shared/schema';
+import { isCertificationGroup, portfolioCredentials } from '../../../shared/certifications';
 
 export const views = [...themes.map(({key,label})=>({key,label})), { key: 'recruiter', label: 'Recruiter' } as const];
 
@@ -14,23 +15,22 @@ export function portfolioView(content: PortfolioContent, requested?: string | nu
 
 export function viewHref(basePath: string, view: PortfolioView, demo: boolean) {
   if (!demo) return basePath + '?view=' + view;
-  return view === 'classic' ? '/demo' : view === 'immersive' || view === 'recruiter' ? '/demo/' + view : '/demo';
+  if (view === 'recruiter' && basePath.startsWith('/demo/themes/')) return basePath + '/recruiter';
+  return view === 'classic' ? '/demo' : view === 'immersive' || view === 'recruiter' ? '/demo/' + view : '/demo/themes/' + view;
 }
 
 export function projectHref(basePath: string, slug: string, view: PortfolioView, demo = false) {
-  const path = demo && view === 'immersive' ? '/demo/immersive' : basePath;
+  const path = demo ? (view === 'recruiter' ? '/demo' : viewHref(basePath, view, true)) : basePath;
   return path + '/projects/' + encodeURIComponent(slug) +
     (!demo && view !== 'classic' ? '?view=' + view : '');
 }
 
 export function credentialContent(content: PortfolioContent) {
-  const legacy = (label: string) => /^(?:professional )?(?:certifications?|credentials)$/i.test(label.trim());
+  const credentials = portfolioCredentials(content);
   return {
-    skills: content.capabilities.filter(({ label }) => !legacy(label)),
-    certifications: [...new Set([
-      ...(content.certifications ?? []),
-      ...content.capabilities.filter(({ label }) => legacy(label)).flatMap(({ skills }) => skills),
-    ])],
+    skills: content.capabilities.filter(({ label }) => !isCertificationGroup(label)),
+    certifications: credentials.map(({ name }) => name),
+    credentials,
   };
 }
 

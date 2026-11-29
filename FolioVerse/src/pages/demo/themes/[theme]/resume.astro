@@ -1,0 +1,16 @@
+---
+export const prerender = true;
+import Base from '../../../../layouts/Base.astro';
+import { Resume } from '../../../../components/portfolio/Resume';
+import { demoPortfolio } from '../../../../fixtures/demo';
+import { themes } from '../../../../shared/catalog';
+import type { PresentationSettings } from '../../../../shared/schema';
+export function getStaticPaths() {
+  return themes.filter(({ key }) => key !== 'classic' && key !== 'immersive').map(({ key }) => ({ params: { theme: key }, props: { theme: key } }));
+}
+interface Props { theme: PresentationSettings['theme'] }
+const { theme } = Astro.props;
+---
+<Base title="Mira Vale — Résumé" description="Fictional portfolio résumé demo.">
+  <Resume content={demoPortfolio} basePath={'/demo/themes/' + theme} demo />
+</Base>

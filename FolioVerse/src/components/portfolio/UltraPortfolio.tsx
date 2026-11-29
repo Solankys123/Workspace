@@ -7,6 +7,7 @@ import { ExperienceHeading } from './ExperienceHeading';
 import { ProjectLinks, SocialLinks, publicSocialLinks } from './Links';
 import { ResumeSection } from './ResumeSection';
 import { credentialContent, projectHref, type PortfolioView } from './immersive/presentation';
+import { Certifications } from './Certifications';
 import '../../styles/ultra.css';
 
 type Project = PortfolioContent['projects'][number];
@@ -38,11 +39,11 @@ function ProjectCard({ project: p, index, href, interactive }: { project: Projec
   </article>;
 }
 
-export function UltraPortfolio({ content, basePath, view, preview = false, detailLinks = true }: {
-  content: PortfolioContent; basePath: string; view: PortfolioView; preview?: boolean; detailLinks?: boolean;
+export function UltraPortfolio({ content, basePath, view, preview = false, detailLinks = true, demo = false }: {
+  content: PortfolioContent; basePath: string; view: PortfolioView; preview?: boolean; detailLinks?: boolean; demo?: boolean;
 }) {
   const { identity, projects, experiences, education, about } = content;
-  const { skills, certifications } = credentialContent(content);
+  const { skills, certifications, credentials } = credentialContent(content);
   const links = publicSocialLinks(content);
   const email = content.contact.showEmail && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u.test(content.contact.email) ? content.contact.email : '';
   const populated: Record<Section, boolean> = {
@@ -69,7 +70,7 @@ export function UltraPortfolio({ content, basePath, view, preview = false, detai
     <header className="ultra-top">
       <a href="#ultra-home" className="ultra-brand"><span aria-hidden="true" className="ultra-brand-mark"/><span>{identity.name}</span></a>
       <nav aria-label="Portfolio sections">{nav.map(n => <a key={n.href} href={n.href}>{n.label}</a>)}</nav>
-      {detailLinks && <a href={basePath + '?view=recruiter'} className="ultra-action ultra-recruiter">Recruiter view <span aria-hidden="true">↗</span></a>}
+      {detailLinks && <a href={basePath + (demo ? '/recruiter' : '?view=recruiter')} className="ultra-action ultra-recruiter">Recruiter view <span aria-hidden="true">↗</span></a>}
     </header>
     <Main id={preview && !detailLinks ? undefined : 'main-content'} className="ultra-main">
       <section id="ultra-home" className="ultra-hero" data-portrait={!!portrait}>
@@ -92,14 +93,14 @@ export function UltraPortfolio({ content, basePath, view, preview = false, detai
         <dl className="ultra-stats" aria-label="Portfolio at a glance">{stats.map(s => <div key={s.title}><dt>{s.title}</dt><dd>{s.value}</dd></div>)}</dl>}
       {sections.map(({ key }, index) => <section key={key} id={'ultra-' + key} className={'ultra-section ultra-section-' + key}>
         <header className="ultra-section-heading"><p className="ultra-kicker">{String(index + 1).padStart(2, '0')} / {labels[key]}</p><h2>{sectionTitles[key]}</h2></header>
-        {key === 'work' && <div className="ultra-projects">{projects.map((p, i) => <ProjectCard key={p.id} project={p} index={i} href={projectHref(basePath, p.slug, view)} interactive={detailLinks}/>)}</div>}
+        {key === 'work' && <div className="ultra-projects">{projects.map((p, i) => <ProjectCard key={p.id} project={p} index={i} href={projectHref(basePath, p.slug, view, demo)} interactive={detailLinks}/>)}</div>}
         {key === 'experience' && <div className="ultra-experience">{experiences.map(e => <article key={e.id} className="ultra-card ultra-card-copy"><ExperienceHeading record={e}/>{e.contributions.length > 0 && <ul className="ultra-contributions">{e.contributions.map((c, i) => <li key={i}>{c}</li>)}</ul>}</article>)}</div>}
         {key === 'about' && <>
           {about && <p className="ultra-about-text">{about}</p>}
           {skills.length > 0 && <div className="ultra-skills">{skills.map(s => <article key={s.id} className="ultra-card ultra-card-copy"><h3>{s.label}</h3><Tags values={s.skills} label={s.label + ' skills'}/></article>)}</div>}
           {(education.length > 0 || certifications.length > 0) && <div className="ultra-credentials">
             {education.length > 0 && <div className="ultra-education"><h3>Education</h3>{education.map(e => <article key={e.id}><h4>{e.qualification}</h4><p>{[e.organisation, e.dates].filter(Boolean).join(' · ')}</p>{e.description && <p>{e.description}</p>}</article>)}</div>}
-            {certifications.length > 0 && <div><h3>Certifications</h3><ul className="ultra-certifications">{certifications.map((c, i) => <li key={i}>{c}</li>)}</ul></div>}
+            {certifications.length > 0 && <div><h3>Certifications</h3><Certifications credentials={credentials} interactive={detailLinks}/></div>}
           </div>}
         </>}
         {key === 'contact' && <div className="ultra-contact-card">

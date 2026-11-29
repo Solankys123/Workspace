@@ -13,7 +13,7 @@ const comparedView = views.find(({ key }) => key === Astro.url.searchParams.get(
 const title = draft ? "Saved preview — FolioVerse" : "Preview unavailable — FolioVerse";
 if (!draft) Astro.response.status = 404;
 ---
-<Base {title} privatePage noIndex>
+<Base {title} privatePage noIndex presentation={draft?.content.presentation}>
   {draft ? <>
     <header class="fv-preview-route">
       <a class="fv-header-link" href="/studio"><Icon name="left" /> Back to Studio</a>

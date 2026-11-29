@@ -6,6 +6,7 @@ import { ExternalLink, ProjectLinks, publicSocialLinks, safeExternal, SocialLink
 import { ExperienceHeading } from './ExperienceHeading';
 import { portfolioNavigation, ResumeSection } from './ResumeSection';
 import { credentialContent } from './immersive/presentation';
+import { Certifications } from './Certifications';
 import '../../styles/classic.css';
 
 type Project = PortfolioContent['projects'][number];
@@ -91,8 +92,8 @@ function ArchiveProject({ project, basePath, detailLinks }: { project: Project; 
   </li>;
 }
 
-function About({ content, id, preview }: { content: PortfolioContent; id: string; preview: boolean }) {
-  const { skills, certifications } = credentialContent(content);
+function About({ content, id, preview, detailLinks }: { content: PortfolioContent; id: string; preview: boolean; detailLinks: boolean }) {
+  const { skills, certifications, credentials } = credentialContent(content);
   const { about, education } = content;
   const skillGroups = skills.filter((group) => group.skills.length > 0);
   return (
@@ -124,7 +125,7 @@ function About({ content, id, preview }: { content: PortfolioContent; id: string
             </section>}
             {certifications.length > 0 && <section>
               <h3>Certifications</h3>
-              <ul>{certifications.map((item) => <li key={item}>{item}</li>)}</ul>
+              <Certifications credentials={credentials} interactive={detailLinks} />
             </section>}
           </div>}
         </div>
@@ -144,7 +145,8 @@ export default function Portfolio({
   detailLinks?: boolean;
   viewPicker?: ReactNode;
 }) {
-  const { identity, contact, projects, experiences, capabilities, education, certifications = [] } = content;
+  const { identity, contact, projects, experiences, capabilities, education } = content;
+  const { certifications } = credentialContent(content);
   const name = identity.name || 'Your name';
   const email = contact.showEmail && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u.test(contact.email) ? contact.email : '';
   const links = publicSocialLinks(content);
@@ -256,7 +258,7 @@ export default function Portfolio({
               ))}</div>
             </section>
           );
-          if (key === 'about') return <About key={key} id={anchor(key)} content={content} preview={preview} />;
+          if (key === 'about') return <About key={key} id={anchor(key)} content={content} preview={preview} detailLinks={detailLinks} />;
           return (
             <section key={key} className="pf-contact pf-dark" id={anchor(key)} data-chapter={preview ? undefined : ''}>
               <div className="pf-wrap pf-section-wrap pf-contact-inner">

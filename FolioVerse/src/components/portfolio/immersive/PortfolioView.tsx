@@ -6,7 +6,11 @@ import { ExternalLink, ProjectLinks, publicSocialLinks, SocialLinks } from '../L
 import { ExperienceHeading } from '../ExperienceHeading';
 import Portfolio, { ProjectImage } from '../Portfolio';
 import { UltraPortfolio } from '../UltraPortfolio';
+import { SignaturePortfolio } from '../signature/SignaturePortfolio';
+import { isSignatureTheme } from '../../../shared/signature';
 import { chapterNames, credentialContent, projectHref, viewHref, views, type PortfolioView as View } from './presentation';
+import { Certifications } from '../Certifications';
+import type { Credential } from '../../../shared/certifications';
 import { Workflow } from './Workflow';
 import '../../../styles/recruiter.css';
 
@@ -31,7 +35,7 @@ function ViewPicker({ basePath, view, demo = false, preview = false }: { basePat
   const options = preview
     ? views.map(({ key, label }) => ({ key, label, href: viewHref(basePath, key, demo) }))
     : [
-        { key: 'portfolio', label: 'Portfolio', href: demo && view !== 'classic' ? '/demo/immersive' : basePath },
+        { key: 'portfolio', label: 'Portfolio', href: demo && view !== 'classic' && !basePath.startsWith('/demo/themes/') ? '/demo/immersive' : basePath },
         { key: 'recruiter', label: 'Recruiter View', href: viewHref(basePath, 'recruiter', demo) },
       ];
   const active = preview || view === 'recruiter' ? view : 'portfolio';
@@ -41,7 +45,7 @@ function ViewPicker({ basePath, view, demo = false, preview = false }: { basePat
 }
 
 function visibleChapters(content: PortfolioContent) {
-  const { skills, certifications } = credentialContent(content);
+  const { skills, certifications, credentials } = credentialContent(content);
   const email = content.contact.showEmail && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u.test(content.contact.email) ? content.contact.email : '';
   const links = publicSocialLinks(content);
   const populated: Record<Section, boolean> = {
@@ -51,7 +55,7 @@ function visibleChapters(content: PortfolioContent) {
     contact: !!(email || links.length),
   };
   const chapters = content.sections.filter(({ key, visible }) => visible && populated[key]);
-  return { chapters, email, links, skills, certifications };
+  return { chapters, email, links, skills, certifications, credentials };
 }
 
 function ordinal(value: number) {
@@ -132,7 +136,7 @@ function Technology({ skills, projects }: { skills: PortfolioContent['capabiliti
   </section>;
 }
 
-function Credentials({ education, certifications }: { education: PortfolioContent['education']; certifications: string[] }) {
+function Credentials({ education, credentials, interactive }: { education: PortfolioContent['education']; credentials: Credential[]; interactive: boolean }) {
   return <>
     {education.length > 0 && <section className="im-credentials" aria-labelledby="im-education">
       <h3 id="im-education">Education</h3>
@@ -141,9 +145,9 @@ function Credentials({ education, certifications }: { education: PortfolioConten
         {item.dates && <p className="im-kicker">{item.dates}</p>}
       </li>)}</ul>
     </section>}
-    {certifications.length > 0 && <section className="im-credentials im-certifications" aria-labelledby="im-certifications">
+    {credentials.length > 0 && <section className="im-credentials im-certifications" aria-labelledby="im-certifications">
       <h3 id="im-certifications">Certifications</h3>
-      <ul>{certifications.map((item) => <li key={item}><Icon name="star" /><p>{item}</p></li>)}</ul>
+      <Certifications credentials={credentials} interactive={interactive} />
     </section>}
   </>;
 }
@@ -158,7 +162,7 @@ function Contact({ email, links }: { email: string; links: PortfolioContent['con
 function Immersive({ content, basePath, demo, preview, detailLinks = true }: ViewProps) {
   const settings = content.presentation ?? defaultPresentation;
   const { identity } = content;
-  const { chapters, email, links, skills, certifications } = visibleChapters(content);
+  const { chapters, email, links, skills, credentials } = visibleChapters(content);
   const visible = (key: Section) => chapters.some((section) => key === section.key);
   const navigation = portfolioNavigation('#im-opening', (key) => '#im-' + key, visible);
   const projects = content.projects;
@@ -217,7 +221,7 @@ function Immersive({ content, basePath, demo, preview, detailLinks = true }: Vie
             {key === 'about' && <div className="im-about">
               {content.about && <p className="im-about-text">{content.about}</p>}
               {skills.length > 0 && <Technology skills={skills} projects={visible('work') ? projects : []} />}
-              <Credentials education={content.education} certifications={certifications} />
+              <Credentials education={content.education} credentials={credentials} interactive={detailLinks} />
             </div>}
             {key === 'contact' && <Contact email={email} links={links} />}
           </div>
@@ -233,7 +237,7 @@ function Immersive({ content, basePath, demo, preview, detailLinks = true }: Vie
 
 function Recruiter({ content, basePath, demo, preview, detailLinks = true }: ViewProps) {
   const { identity, experiences, projects, education } = content;
-  const { chapters, email, links, skills, certifications } = visibleChapters(content);
+  const { chapters, email, links, skills, certifications, credentials } = visibleChapters(content);
   const visible = (key: Section) => chapters.some((section) => section.key === key);
   const Main = preview && !detailLinks ? 'div' : 'main';
   const navigation = portfolioNavigation('#im-recruiter-opening', (key) => '#recruiter-' + key, visible);
@@ -308,7 +312,7 @@ function Recruiter({ content, basePath, demo, preview, detailLinks = true }: Vie
               <h3>{record.qualification}</h3><p>{record.organisation}</p>
               {record.dates && <p className="rv-date">{record.dates}</p>}{record.description && <p>{record.description}</p>}
             </article>)}</section>}
-            {certifications.length > 0 && <section><h2>Certifications</h2><ul>{certifications.map((item) => <li key={item}>{item}</li>)}</ul></section>}
+            {certifications.length > 0 && <section><h2>Certifications</h2><Certifications credentials={credentials} interactive={detailLinks} /></section>}
           </aside>}
         </div>
         {visible('contact') && <section className="rv-contact" id="recruiter-contact"><h2>Contact</h2><Contact email={email} links={links} /></section>}
@@ -320,6 +324,7 @@ function Recruiter({ content, basePath, demo, preview, detailLinks = true }: Vie
 export default function PortfolioView(props: ViewProps) {
   if (props.view === 'immersive') return <Immersive {...props} />;
   if (props.view === 'recruiter') return <Recruiter {...props} />;
+  if (isSignatureTheme(props.view)) return <SignaturePortfolio {...props} view={props.view} />;
   if (props.view !== 'classic') return <UltraPortfolio {...props} />;
   const { content, basePath, demo, preview, detailLinks = !preview } = props;
   return <Portfolio { ...{ content, basePath, demo, preview, detailLinks } } standalone={preview && detailLinks}

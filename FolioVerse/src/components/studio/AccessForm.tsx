@@ -3,7 +3,7 @@ import { Icon } from "../portfolio/Icons";
 import { normalizeSlug, slugSchema, type PresentationSettings } from "../../shared/schema";
 import { api, ApiError, errorText, type OwnerSession } from "./api";
 import RecoveryKey from "./RecoveryKey";
-import { themes, roles } from "../../shared/catalog";
+import { essentialThemes as themes, roles } from "../../shared/catalog";
 
 interface Props {
   mode: "create" | "recover";

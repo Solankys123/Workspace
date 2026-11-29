@@ -1,0 +1,20 @@
+---
+export const prerender = true;
+import Base from '../../../../../layouts/Base.astro';
+import { CaseStudy } from '../../../../../components/portfolio/CaseStudy';
+import { demoPortfolio } from '../../../../../fixtures/demo';
+import { themes } from '../../../../../shared/catalog';
+import { defaultPresentation, type PortfolioContent, type PresentationSettings } from '../../../../../shared/schema';
+
+export function getStaticPaths() {
+  return themes.filter(({ key }) => key !== 'classic' && key !== 'immersive').flatMap((theme) => demoPortfolio.projects.map((project, index) => ({
+    params: { theme: theme.key, projectSlug: project.slug },
+    props: { theme: theme.key, project, next: demoPortfolio.projects[index + 1] },
+  })));
+}
+interface Props { theme: PresentationSettings['theme']; project: PortfolioContent['projects'][number]; next?: PortfolioContent['projects'][number] }
+const { theme, project, next } = Astro.props;
+---
+<Base title={`${project.title} — Mira Vale`} description={project.summary}>
+  <CaseStudy {project} {next} basePath={'/demo/themes/' + theme} view={theme} presentation={{ ...defaultPresentation, theme }} demo />
+</Base>

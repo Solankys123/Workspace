@@ -10,6 +10,7 @@ export function PlatformHeader() {
       <div className="wrap fv-platform-header-inner">
         <Brand />
         <nav className="fv-platform-nav" aria-label="Main navigation">
+          <a className="fv-nav-link" href="/themes">Themes</a>
           <a className="fv-nav-link" href="/demo">View demo</a>
           <a className="fv-nav-link" href="/studio">Studio</a>
           <a className="fv-button fv-button-dark fv-header-cta" href="/create">Create portfolio <Icon name="arrow" /></a>
@@ -17,6 +18,7 @@ export function PlatformHeader() {
         <details className="public-menu fv-platform-menu">
           <summary aria-label="Menu"><Icon name="menu" className="menu-open-icon" /><Icon name="close" className="menu-close-icon" /></summary>
           <nav aria-label="Mobile navigation">
+            <a href="/themes">Themes</a>
             <a href="/demo">View demo <Icon name="arrow" /></a>
             <a href="/studio">Studio <Icon name="arrow" /></a>
             <a href="/create">Create portfolio <Icon name="arrow" /></a>
@@ -33,6 +35,7 @@ export function PlatformFooter() {
       <div className="wrap fv-platform-footer-inner">
         <Brand />
         <nav aria-label="Footer navigation">
+          <a href="/themes">Themes</a>
           <a href="/demo">View demo</a>
           <a href="/recover">Recover access</a>
           <button data-motion-toggle="" type="button" hidden>Reduce motion</button>

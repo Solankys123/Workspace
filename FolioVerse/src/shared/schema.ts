@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { maximumProjectImages, type AssetKind } from './media';
+import { signatureThemeKeys } from './signature';
 
 const words = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const reserved = new Set([
@@ -34,6 +35,15 @@ const website = text(400).refine((value) => {
 }, 'Enter a complete HTTP or HTTPS link.');
 
 const optionalWebsite = z.union([z.literal(''), website]);
+export const credentialSchema = z.strictObject({
+  id: key,
+  name: required(120),
+  issuer: text(110).optional(),
+  issued: text(80).optional(),
+  image: altImage.optional(),
+  verificationUrl: optionalWebsite.optional(),
+});
+export type Credential = z.infer<typeof credentialSchema>;
 const project = z.strictObject({
   id: key,
   slug: projectSlugSchema,
@@ -57,7 +67,7 @@ const project = z.strictObject({
 export const sectionKeys = ['work', 'experience', 'about', 'contact'] as const;
 
 const presentationSchema = z.strictObject({
-  theme: z.enum(['classic', 'immersive', 'executive', 'developer', 'creative', 'analyst', 'career']),
+  theme: z.enum(['classic', 'immersive', 'executive', 'developer', 'creative', 'analyst', 'career', ...signatureThemeKeys]),
   defaultMode: z.enum(['theme', 'recruiter']),
   palette: z.enum(['ion', 'ultraviolet', 'tide']),
   motion: z.enum(['full', 'subtle', 'off']),
@@ -101,6 +111,7 @@ export const contentSchema = z.strictObject({
     description: text(600),
   })).max(8),
   certifications: z.array(required(120)).max(12).optional(),
+  credentials: z.array(credentialSchema).max(12).optional(),
   about: text(1800),
   sections: z.array(z.strictObject({
     key: z.enum(sectionKeys),
@@ -124,6 +135,9 @@ export const contentSchema = z.strictObject({
   }
   if (content.projects.filter((item) => item.featured).length > 3) {
     issue(['projects'], 'Feature up to three projects.');
+  }
+  if (content.credentials && new Set(content.credentials.map(({ id }) => id)).size !== content.credentials.length) {
+    issue(['credentials'], 'Each certification needs a unique ID.');
   }
   if (new TextEncoder().encode(JSON.stringify(content)).length > 65_536) {
     issue([], 'Shorten this portfolio to save it within the 64 KiB content limit.');
@@ -160,6 +174,7 @@ export function publicSnapshot(content: PortfolioContent): PortfolioContent {
     capabilities: visible('about') ? content.capabilities : [],
     education: visible('about') ? content.education : [],
     certifications: visible('about') ? content.certifications : undefined,
+    credentials: visible('about') ? content.credentials : undefined,
     contact: visible('contact')
       ? { ...content.contact, email: content.contact.showEmail ? content.contact.email : '' }
       : { email: '', showEmail: false, links: [] },
@@ -173,6 +188,9 @@ export function ownerPreviewSnapshot(content: PortfolioContent): PortfolioConten
 export function assetReferences(content: PortfolioContent): { id: string; kind: AssetKind }[] {
   const images = new Set(content.projects.flatMap((project) => project.images.map(({ assetId }) => assetId)));
   if (content.identity.avatar) images.add(content.identity.avatar.assetId);
+  for (const credential of content.credentials ?? []) {
+    if (credential.image) images.add(credential.image.assetId);
+  }
   const logos = new Set(content.experiences.flatMap(({ logoAssetId }) => logoAssetId ? [logoAssetId] : []));
   return [
     ...Array.from(images, (id) => ({ id, kind: 'image' as const })),
