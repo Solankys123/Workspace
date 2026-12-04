@@ -1,12 +1,15 @@
-import { useState, type ChangeEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Icon } from "../portfolio/Icons";
 import type { PortfolioContent } from "../../shared/schema";
 import { defaultPresentation, normalizeSlug, type PresentationSettings } from "../../shared/schema";
 import { roles, skills, technologies, themes } from "../../shared/catalog";
-import { mediaLimits, maximumProjectImages, type AssetKind } from "../../shared/media";
-import type { OwnerAsset } from "./api";
+import { maximumProjectImages } from "../../shared/media";
+import { ImagePicker, type AssetControls } from "./ImagePicker";
+import type { ImageScope } from "./image-choices";
 import { Check, EditorCard, Field, ListField, TagField, Reorder, reorder, moveAt, newProject, removeAt, replaceAt, sectionNames } from "./EditorFields";
 import { CertificateEditor, type UpdatePortfolio } from "./CertificateEditor";
+
+export { AssetPreview } from "./ImagePicker";
 
 export const editorSections = [
   ["identity", "Identity"],
@@ -27,71 +30,8 @@ type Image = NonNullable<PortfolioContent["identity"]["avatar"]>;
 type SetField = <K extends keyof PortfolioContent>(key: K, value: PortfolioContent[K] | ((previous: PortfolioContent[K]) => PortfolioContent[K])) => void;
 type SetTheme = (theme: PresentationSettings["theme"]) => void;
 
-export interface AssetControls {
-  assets: OwnerAsset[];
-  uploading: boolean;
-  busy: boolean;
-  onUpload: (file: File, kind?: AssetKind) => Promise<OwnerAsset | undefined>;
-}
-
 function Add({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return <button className="fv-button fv-add" type="button" onClick={onClick} disabled={disabled}><span aria-hidden="true">+</span>{children}</button>;
-}
-
-export function AssetPreview({ asset, alt }: { asset: OwnerAsset; alt: string }) {
-  const [failed, setFailed] = useState(false);
-  return failed
-    ? <p className="fv-hint" role="status">This image could not be displayed.</p>
-    : <img src={`/media/${asset.id}`} alt={alt} width={asset.width} height={asset.height} onError={() => setFailed(true)} />;
-}
-
-function AssetPicker({
-  label,
-  assetId,
-  setAssetId,
-  media,
-  kind,
-  alt = "",
-  children,
-}: {
-  label: string;
-  assetId?: string;
-  setAssetId: (value: string | undefined) => void;
-  media: AssetControls;
-  kind: AssetKind;
-  alt?: string;
-  children?: ReactNode;
-}) {
-  const assets = media.assets.filter((asset) => asset.kind === kind);
-  const selectedAsset = assets.find((asset) => asset.id === assetId);
-  const logo = kind === "logo";
-  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    const asset = await media.onUpload(file, kind);
-    if (asset) setAssetId(asset.id);
-  };
-
-  return (
-    <div className={logo ? "fv-image-editor fv-logo-editor" : "fv-image-editor"}>
-      {selectedAsset && (
-        <AssetPreview key={selectedAsset.id} asset={selectedAsset} alt={alt} />
-      )}
-      <label className="fv-field">
-        <span>{label}</span>
-        <select value={assetId ?? ""} onChange={(event) => setAssetId(event.target.value || undefined)} disabled={logo && media.busy}>
-          <option value="">{logo ? "No logo" : "No image"}</option>
-          {assets.map((asset, index) => <option key={asset.id} value={asset.id}>{logo ? "Logo" : "Image"} {index + 1} ({asset.width} × {asset.height})</option>)}
-        </select>
-      </label>
-      <label className="fv-upload fv-button">
-        <span>{media.uploading ? "Processing image…" : logo ? "Upload company logo" : "Upload an image"}</span>
-        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={media.busy || assets.length >= mediaLimits[kind].count} />
-      </label>
-      {children}
-    </div>
-  );
 }
 
 function ImageEditor({
@@ -99,14 +39,20 @@ function ImageEditor({
   selection,
   setSelection,
   media,
+  draft,
+  scope,
+  excludedIds,
 }: {
   label: string;
   selection?: Image;
   setSelection: (value: Image | undefined) => void;
   media: AssetControls;
+  draft: PortfolioContent;
+  scope: ImageScope;
+  excludedIds?: readonly string[];
 }) {
   return (
-    <AssetPicker label={label} kind="image" media={media} assetId={selection?.assetId} alt={selection?.alt}
+    <ImagePicker label={label} draft={draft} scope={scope} excludedIds={excludedIds} media={media} assetId={selection?.assetId} alt={selection?.alt}
       setAssetId={(assetId) => setSelection(assetId ? { assetId, alt: selection?.alt || label } : undefined)}>
       {selection && (
         <Field
@@ -117,7 +63,7 @@ function ImageEditor({
           hint="Describe what someone would miss if they couldn’t see this image."
         />
       )}
-    </AssetPicker>
+    </ImagePicker>
   );
 }
 
@@ -132,7 +78,7 @@ function Identity({ draft, setField, media }: { draft: PortfolioContent; setFiel
       <Field label="Introduction" value={identity.introduction} onChange={(value) => set("introduction", value)} maxLength={1200} placeholder="A short introduction to you and your work" multiline />
       <Field label="Availability" value={draft.availability} onChange={(value) => setField("availability", value)} maxLength={100} hint="Leave empty to omit this line." />
     </div>
-    <ImageEditor label="Portrait or identity image" selection={identity.avatar} setSelection={(value) => set("avatar", value)} media={media} />
+    <ImageEditor label="Portrait or identity image" selection={identity.avatar} setSelection={(value) => set("avatar", value)} media={media} draft={draft} scope={{ type: "portrait" }} />
   </>;
 }
 
@@ -190,16 +136,18 @@ function Projects({ draft, setField, media }: { draft: PortfolioContent; setFiel
         <div className="fv-image-list">
           <Reorder labels={project.images.map((im,i)=>`${i===0?"Cover":"Gallery"}: ${im.alt}`)} onMove={(from,to)=>update(project.id,current=>({images:reorder(current.images,from,to)}))}/>
           {project.images.map((image, imageIndex) => (
-            <ImageEditor key={imageIndex} label={imageIndex === 0 ? "Opening image" : `Gallery image ${imageIndex}`} selection={image} media={media} setSelection={(changed) => {
+            <ImageEditor key={`${image.assetId}:${project.images.slice(0, imageIndex).filter((item) => item.assetId === image.assetId).length}`} label={imageIndex === 0 ? "Opening image" : `Gallery image ${imageIndex}`} selection={image} media={media} draft={draft} scope={{ type: "project", projectId: project.id }} excludedIds={project.images.map((item) => item.assetId)} setSelection={(changed) => {
               update(project.id, (current) => {
-                const position = current.images.findIndex((item) => item.assetId === image.assetId && item.alt === image.alt);
+                const occurrence = project.images.slice(0, imageIndex).filter((item) => item.assetId === image.assetId).length;
+                const positions = current.images.flatMap((item, position) => item.assetId === image.assetId ? [position] : []);
+                const position = positions[occurrence] ?? -1;
                 if (position < 0) return {};
                 return { images: changed ? replaceAt(current.images, position, changed) : removeAt(current.images, position) };
               });
             }} />
           ))}
-          {project.images.length < maximumProjectImages && <ImageEditor label={project.images.length ? "Add gallery image" : "Opening image"} media={media} setSelection={(image) => {
-            if (image) update(project.id, (current) => ({ images: [...current.images, image] }));
+          {project.images.length < maximumProjectImages && <ImageEditor key="new-image" label={project.images.length ? "Add gallery image" : "Opening image"} media={media} draft={draft} scope={{ type: "project", projectId: project.id }} excludedIds={project.images.map((item) => item.assetId)} setSelection={(image) => {
+            if (image) update(project.id, (current) => current.images.some((item) => item.assetId === image.assetId) || current.images.length >= maximumProjectImages ? {} : { images: [...current.images, image] });
           }} />}
         </div>
         {featureError && <p className="fv-error" role="alert">{featureError}</p>}
@@ -223,7 +171,7 @@ function Experience({ draft, setField, media }: { draft: PortfolioContent; setFi
           <Field label="Dates" value={experience.dates} onChange={(dates) => update({ dates })} maxLength={80} />
           <ListField label="Contributions" value={experience.contributions} onChange={(contributions) => update({ contributions })} maxLength={1800} hint="One contribution per line." />
         </div>
-        <AssetPicker label="Company logo" kind="logo" media={media} assetId={experience.logoAssetId}
+        <ImagePicker label="Company logo" draft={draft} scope={{ type: "logo" }} media={media} assetId={experience.logoAssetId}
           setAssetId={(logoAssetId) => update({ logoAssetId })} />
       </EditorCard>;
     })}
@@ -259,7 +207,7 @@ function About({ draft, setField, media, updateDraft }: { draft: PortfolioConten
     })}
     <Add onClick={() => setField("education", [...education, { id: crypto.randomUUID(), organisation: "", qualification: "", dates: "", description: "" }])} disabled={education.length >= 8}>Add education</Add>
     <h3>Certifications</h3>
-    <CertificateEditor draft={draft} updateDraft={updateDraft} renderImage={(props) => <ImageEditor {...props} media={media} />} />
+    <CertificateEditor draft={draft} updateDraft={updateDraft} renderImage={(props) => <ImageEditor {...props} media={media} draft={draft} scope={{ type: "certificate" }} />} />
   </>;
 }
 

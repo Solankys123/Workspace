@@ -74,7 +74,7 @@ test('Studio creates a private portfolio, saves its key, previews, publishes and
     await page.getByRole('textbox', { name: 'Project title' }).fill('Material Index');
     await page.getByRole('textbox', { name: 'Case study URL slug' }).fill('material-index');
     await page.getByRole('textbox', { name: 'Problem and constraints' }).fill('The archive needed a clearer way to show colour samples.');
-    await page.getByLabel('Upload an image').first().setInputFiles({ name: 'sample.webp', mimeType: 'image/webp', buffer: greenWebp });
+    await page.locator('.fv-image-picker[data-image-scope="project"]').first().getByLabel('Upload an image', { exact: true }).setInputFiles({ name: 'sample.webp', mimeType: 'image/webp', buffer: greenWebp });
     await page.getByRole('textbox', { name: 'Image description' }).fill('A tiny green test swatch.');
     await expect(page.getByText('Image uploaded.')).toBeVisible();
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();

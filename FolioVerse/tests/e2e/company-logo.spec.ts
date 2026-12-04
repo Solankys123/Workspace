@@ -50,7 +50,7 @@ test('company logos upload privately and fit the experience heading across theme
   expect(saved.assets.find((asset) => asset.id === id)).toMatchObject({ kind: 'logo', width: 256, height: 77 });
   await page.reload();
   await page.getByRole('button', { name: 'Experience', exact: true }).click();
-  await expect(entry.getByRole('combobox', { name: 'Company logo' })).toHaveValue(id);
+  await expect(entry.locator('.fv-image-picker[data-image-scope="logo"] .fv-image-selection img')).toHaveAttribute('src', mediaPath);
 
   const privateFile = await request.get(mediaPath);
   expect(privateFile.status()).toBe(404);
